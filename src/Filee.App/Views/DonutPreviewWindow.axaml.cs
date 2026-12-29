@@ -80,7 +80,7 @@ public partial class DonutPreviewWindow : Window
     internal static Action<Window, PointerPressedEventArgs> MoveDrag { get; set; } = (window, e) => window.BeginMoveDrag(e);
 
     // macOS reports window positions in points, the others in device pixels.
-    private double Scaling => OperatingSystem.IsMacOS() ? 1 : RenderScaling;
+    private double Scaling => RenderScaling;
 
     // The donut's side, as it measures, not the window's: shown for the first time, the window has the system's size
     // for a new window (three quarters of the screen on macOS) until it is laid out to the donut's. Placed for that
@@ -105,9 +105,8 @@ public partial class DonutPreviewWindow : Window
     internal void ShowAt(PreviewPlace place, int side, Window? owner)
     {
         _place = place;
-        // Not on native Wayland, where hiding a window to give it an owner destroys it (see RadialController), and the
-        // compositor places it anyway.
-        var wantOwner = place.Over && !Filee.Platform.Linux.WaylandSupport.NativeWaylandRequested ? owner : null;
+        // The preview belongs to the main window only when it needs to appear over it.
+        var wantOwner = place.Over ? owner : null;
         if (IsVisible && !ReferenceEquals(Owner, wantOwner))
             Hide(); // the owner is set by Show only
         Move(place.TopLeftFor(IsVisible ? Side : side));
