@@ -33,4 +33,4 @@ if [ -f "$desktop_file" ] && grep -q '^X-Filee-Managed=true$' "$desktop_file"; t
     rm -- "$desktop_file"
 fi
 rm -rf -- "$install_dir"
-printf '%s\n' 'Filee was removed. Your settings and conversion results were kept.'
+printf '%s\n' 'Converter telah dihapus. Pengaturan dan hasil konversi tetap disimpan.'
