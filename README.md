@@ -4,6 +4,8 @@ Converter adalah aplikasi desktop sumber terbuka untuk mengonversi berbagai jeni
 
 > Converter merupakan pengembangan turunan dari proyek sumber terbuka [Filee](https://github.com/KnifeLemon/Filee) karya Myeonggu Kim dan para kontributornya. Lisensi MIT, atribusi pembuat asal, serta pemberitahuan komponen pihak ketiga tetap dipertahankan.
 
+<!-- sponsors: src/Filee.App/Assets/Sponsors/sponsors.json -->
+
 ## Fitur utama
 
 - Mengonversi gambar, PDF, dokumen, spreadsheet, presentasi, audio, video, arsip, e-book, font, CAD, model 3D, data, dan format geospasial.
