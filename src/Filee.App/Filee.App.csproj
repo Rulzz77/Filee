@@ -16,8 +16,6 @@
     <ProjectReference Include="..\Filee.Core\Filee.Core.csproj" />
     <ProjectReference Include="..\Filee.Engines\Filee.Engines.csproj" />
     <ProjectReference Include="..\Filee.Platform.Windows\Filee.Platform.Windows.csproj" />
-    <ProjectReference Include="..\Filee.Platform.Linux\Filee.Platform.Linux.csproj" />
-    <ProjectReference Include="..\Filee.Platform.MacOS\Filee.Platform.MacOS.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -33,16 +31,6 @@
     <PackageReference Include="Markdig" />
     <PackageReference Include="SharpHook" />
     <PackageReference Include="QRCoder" />
-  </ItemGroup>
-
-  <PropertyGroup>
-    <FileeNativeWayland Condition="$(RuntimeIdentifier.StartsWith('linux')) Or ('$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('Linux')))">true</FileeNativeWayland>
-    <DefineConstants Condition="'$(FileeNativeWayland)' == 'true'">$(DefineConstants);FILEE_NATIVE_WAYLAND</DefineConstants>
-  </PropertyGroup>
-
-  <!-- Linux-only Wayland packages to keep Windows and macOS binaries small -->
-  <ItemGroup Condition="'$(FileeNativeWayland)' == 'true'">
-    <PackageReference Include="Avalonia.Wayland" />
   </ItemGroup>
 
   <ItemGroup>

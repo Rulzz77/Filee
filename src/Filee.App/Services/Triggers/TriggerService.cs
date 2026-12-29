@@ -180,12 +180,6 @@ public sealed class TriggerService : IDisposable
 
     public void Start()
     {
-        if (OperatingSystem.IsLinux() && _platform is Filee.Platform.Linux.LinuxPlatformServices
-            && Filee.Platform.Linux.LinuxPlatformServices.UsesGnomePointerBridge)
-        {
-            StartGnomeBridge();
-            return;
-        }
         if (_hook is not null)
             return;
         if (!_platform.SupportsGlobalPointerGestures)
@@ -297,11 +291,6 @@ public sealed class TriggerService : IDisposable
             if (!ReferenceEquals(_gnomeBridge, bridge))
                 return;
             LastCursor = (state.X, state.Y);
-            if (OperatingSystem.IsLinux() && _platform is Filee.Platform.Linux.LinuxPlatformServices linux)
-            {
-                linux.GnomePointerProcess = state.Process;
-                linux.GnomePointerIsDesktop = state.Desktop;
-            }
             _gnomeInput?.Apply(state);
         }), status => Post(() =>
         {

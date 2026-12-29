@@ -40,13 +40,10 @@ public static class PortableMode
         }
     }
 
-    /// <summary>Finds a marked package; macOS data stays outside the signed .app bundle.</summary>
+    /// <summary>Finds a marked Windows portable package beside the application.</summary>
     internal static string? Resolve(string baseDirectory, string? explicitDirectory)
     {
         var directory = new DirectoryInfo(Path.GetFullPath(baseDirectory));
-        if (directory.Name == "MacOS" && directory.Parent?.Name == "Contents"
-            && directory.Parent.Parent is { } bundle && bundle.Name.EndsWith(".app", StringComparison.OrdinalIgnoreCase))
-            directory = bundle.Parent ?? directory;
         return File.Exists(Path.Combine(directory.FullName, MarkerName))
             ? UserDataStore.DirectoryFrom(explicitDirectory) ?? Path.Combine(directory.FullName, "data")
             : null;

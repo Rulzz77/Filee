@@ -49,9 +49,7 @@ public partial class App : Application
                 desktop.Shutdown(1);
                 return;
             }
-            // macOS preloads settings to configure its Dock; reload after a possible import.
-            if (PortableMode.IsEnabled) Program.PreloadedStore?.Load();
-            AppHost.Build(preloadedStore: Program.PreloadedStore);
+            AppHost.Build();
             Start(desktop);
         }
         base.OnFrameworkInitializationCompleted();
@@ -63,14 +61,7 @@ public partial class App : Application
     private void Start(IClassicDesktopStyleApplicationLifetime desktop)
     {
         var log = AppHost.Get<ILogger<App>>();
-        // macOS: "Convert with Filee" in Finder's right-click menu. Registered first, so a service picked while
-        // Filee wasn't running is delivered as soon as it starts. A request without files Filee can find (another
-        // file manager put its selection on the pasteboard in a form Filee doesn't read) is logged with what it held.
-        if (OperatingSystem.IsMacOS())
-            Filee.Platform.MacOS.MacOSServicesProvider.Register(
-                files => Dispatcher.UIThread.Post(() => HandleCommandLine(CommandLine.Parse(["--convert", .. files]))),
-                types => log.LogWarning("Convert with Filee was picked, but the request named no existing file; it held: {Types}",
-                    types.Count == 0 ? "nothing" : string.Join(", ", types)));
+
         // Exceptions in UI event handlers end Filee; write them down first (they are not marked handled).
         Dispatcher.UIThread.UnhandledException += (_, e) =>
             log.LogCritical(e.Exception, "Unhandled exception on the UI thread");
@@ -161,8 +152,7 @@ public partial class App : Application
                 // A file manager whose selection can't be read copies it instead, where the shortcut is set to (#2504).
                 var copy = e.Gesture is { Kind: TriggerKind.KeyChord, CopySelection: true } && platform.SupportsCopySelection
                     ? await platform.CopyFileManagerSelectionAsync(e.KeyCode, triggers.ExpectSentCopy) : null;
-                var files = copy?.Files ?? (OperatingSystem.IsMacOS()
-                    ? await Task.Run(platform.GetFileManagerSelection) : platform.GetFileManagerSelection());
+                var files = copy?.Files ?? platform.GetFileManagerSelection();
                 if (copy is not null)
                 {
                     log.LogInformation("The selection shortcut copied from {Process}: {Outcome}, {Count} file(s){Detail}{Restored}",
@@ -208,7 +198,7 @@ public partial class App : Application
             try
             {
                 var files = platform.IsFileManagerAt(e.X, e.Y)
-                    ? (OperatingSystem.IsMacOS() ? await Task.Run(platform.GetFileManagerSelection) : platform.GetFileManagerSelection())
+                    ? platform.GetFileManagerSelection()
                     : (IReadOnlyList<string>)[];
                 if (files.Count > 0)
                 {
@@ -233,23 +223,6 @@ public partial class App : Application
             log.LogInformation("{Rendering}", WindowsRendering.Describe(Environment.GetEnvironmentVariable(WindowsRendering.Variable)));
             TransparentWindows.Watch(log);
         }
-        else if (Program.LinuxDrawsInSoftware)
-            log.LogInformation("Rendering: software ({Variable})", WindowsRendering.Variable);
-        // macOS: ask for Accessibility with the system's own alert when the user opened Filee (not at sign-in) and
-        // a drag gesture is on, once ever (see ShouldAskForPermission). The home page keeps a reminder until it is
-        // given. Asked once the main window is up: asked earlier, the alert ends up behind it.
-        if (OperatingSystem.IsMacOS() && !Program.Options.Background
-            && platform is Filee.Platform.MacOS.MacOSPlatformServices mac
-            && TriggerService.ShouldAskForPermission(store.Settings, triggers.NeedsPermission))
-            DispatcherTimer.RunOnce(() =>
-            {
-                if (!OperatingSystem.IsMacOS() || !TriggerService.ShouldAskForPermission(store.Settings, triggers.NeedsPermission))
-                    return;
-                store.Settings.AccessibilityPromptShown = true;
-                store.SaveSettings();
-                mac.RequestAccessibilityPermission();
-            }, TimeSpan.FromSeconds(1.5));
-
         store.SettingsChanged += (_, _) => ApplySettings(store.Settings);
 
         AppHost.Get<TrayService>().Create(this);
@@ -261,14 +234,8 @@ public partial class App : Application
         _ = Task.Run(() => Filee.Core.Web.WebDrop.DeleteStale(Filee.Core.Web.WebDrop.DefaultWorkRoot, TimeSpan.FromDays(1)));
         // Likewise the work folders of conversions that never got to clean up after themselves.
         _ = Task.Run(() => JobQueue.DeleteStaleWorkFolders(JobQueue.DefaultWorkRoot, TimeSpan.FromDays(1)));
-        // Clean up portable backups and workspaces, or stale workspaces for installed copies.
-        if (OperatingSystem.IsLinux() && PortableMode.IsEnabled)
-            _ = Task.Run(() => UpdateService.CleanupPortableUpdateArtifacts(
-                AppContext.BaseDirectory, UpdateService.GetDefaultWorkspaceBaseDirectory(), log));
-        else if (OperatingSystem.IsLinux() || OperatingSystem.IsMacOS())
-            _ = Task.Run(() => UpdateService.DeleteStaleWorkspaces());
-        else if (OperatingSystem.IsWindows())
-            _ = Task.Run(() => UpdateService.CleanupPortableUpdateArtifacts(log: log));
+        // Clean up portable update backups and workspaces on Windows.
+        _ = Task.Run(() => UpdateService.CleanupPortableUpdateArtifacts(log: log));
         // Once LibreOffice is installed: prepare its profiles while the user isn't converting yet.
         AppHost.Get<EngineDownloadService>().WarmUpInBackground(TimeSpan.FromSeconds(10));
 
@@ -298,19 +265,6 @@ public partial class App : Application
                         || Program.Options.ConvertFiles.Count > 0,
             updated: Program.Options.WhatsNew, updatedFrom: Program.Options.UpdatedFrom);
         HandleCommandLine(Program.Options, firstLaunch: true);
-        if (OperatingSystem.IsMacOS())
-            this.TryGetFeature<IActivatableLifetime>()?.Activated += (_, e) =>
-            {
-                if (e.Kind == ActivationKind.Reopen)
-                    Dispatcher.UIThread.Post(() =>
-                    {
-                        // Clicking the Dock icon or opening Filee again in Finder brings the window back, as Mac apps do
-                        // (#232), also while it only runs in the background.
-                        AppHost.Get<WindowService>().ShowMain(store.Settings.FirstRunCompleted ? null : "home");
-                        if (!store.Settings.ShowInDock && !platform.TrySetShowInDock(false))
-                            log.LogWarning("Could not restore the macOS Dock visibility policy after reopening Filee");
-                    });
-            };
         WatchForUpdates(store);
         // Started to the tray (at sign-in): no job or window would ask for a trim, however long Filee waits there (#957).
         if (AppHost.Get<WindowService>().Main is null)
@@ -666,7 +620,7 @@ public partial class App : Application
         if (radial.TryAddFiles(files))
             return;
         var (x, y) = AppHost.Get<TriggerService>().LastCursor;
-        // (0,0): Filee hasn't seen the pointer, as under XWayland with files from a native Wayland file manager.
+        // (0,0): Filee hasn't seen the pointer yet.
         var cursorKnown = (x, y) != (0, 0);
         if (!cursorKnown && AppHost.Get<WindowService>().Main is { } main)
             (x, y) = (main.Position.X + 200, main.Position.Y + 200);

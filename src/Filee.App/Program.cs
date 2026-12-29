@@ -39,9 +39,6 @@ internal static class Program
     /// <summary>Program's own log, set up before anything else so even a failed start leaves a line.</summary>
     internal static ILogger Log { get; private set; } = NullLogger.Instance;
 
-    /// <summary>Settings loaded before macOS initializes its Dock policy.</summary>
-    internal static UserDataStore? PreloadedStore { get; private set; }
-
     /// <summary>Raised on the UI thread when the single-instance lock was taken again after a failed restart.</summary>
     public static event Action<SingleInstance>? InstanceAcquired;
 
@@ -74,7 +71,6 @@ internal static class Program
         // ImageMagick reads its policy once, at its first use; the app also calls it directly (crop, previews).
         Filee.Engines.Magick.MagickSecurity.Initialize();
         Options = CommandLine.Parse(args);
-        PreloadedStore = null;
         Log = StartupDiagnostics.CreateEarlyLogger(Path.Combine(UserDataStore.DefaultDirectory, "logs"), out var earlyStoreLogger);
         StartupDiagnostics.LogUnhandledExceptions(Log);
         Elevation = Filee.Platform.Windows.Elevation.Probe();
@@ -125,21 +121,7 @@ internal static class Program
 
         try
         {
-            if (OperatingSystem.IsMacOS())
-            {
-                PreloadedStore = new UserDataStore(UserDataStore.DefaultDirectory, earlyStoreLogger);
-                PreloadedStore.Load();
-            }
             return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args, ShutdownMode.OnExplicitShutdown);
-        }
-        catch (InvalidOperationException ex) when (OperatingSystem.IsMacOS() && ex.Message.Contains("RenderTimer", StringComparison.Ordinal))
-        {
-            // The window system has no display link for this screen: a Mac in a virtual machine without graphics
-            // acceleration (VMware). Avalonia can't draw there; say so instead of quitting without a word.
-            StartupFailure.Report(ex, "Filee can't open its window on this Mac: macOS reports no display it can draw on. " +
-                                      "This happens in virtual machines without graphics acceleration (such as VMware). " +
-                                      "The filee command still works in Terminal.");
-            return 1;
         }
         finally
         {
@@ -300,25 +282,10 @@ internal static class Program
     /// <summary>Also used by the XAML previewer.</summary>
     public static AppBuilder BuildAvaloniaApp()
     {
-        var builder = AppBuilder.Configure<App>();
-#if FILEE_NATIVE_WAYLAND
-        // The native backend is only compiled into Linux builds and only used when asked for (FILEE_USE_WAYLAND=1).
-        // UseWayland configures the Wayland windowing subsystem; UseSkia registers the rendering subsystem; UseHarfBuzz provides text shaping.
-        builder = Filee.Platform.Linux.WaylandSupport.NativeWaylandRequested ? builder.UseWayland().UseSkia().UseHarfBuzz() : builder.UsePlatformDetect();
-#else
-        builder = builder.UsePlatformDetect();
-#endif
-
-        if (OperatingSystem.IsMacOS())
-            builder = builder.With(new MacOSPlatformOptions { ShowInDock = PreloadedStore?.Settings.ShowInDock ?? true });
-        if (OperatingSystem.IsWindows())
-            builder = builder.With(WindowsRendering.Options(
-                WindowsRendering.Choose(Environment.GetEnvironmentVariable(WindowsRendering.Variable), RuntimeInformation.ProcessArchitecture),
-                adapters => Log.LogInformation("Graphics adapters: {Adapters}", adapters)));
-
-        // The GPU's driver stays in memory for as long as Filee runs, also with no window open (#957).
-        if (LinuxDrawsInSoftware)
-            builder = builder.With(new X11PlatformOptions { RenderingMode = [X11RenderingMode.Software] });
+        var builder = AppBuilder.Configure<App>().UsePlatformDetect();
+        builder = builder.With(WindowsRendering.Options(
+            WindowsRendering.Choose(Environment.GetEnvironmentVariable(WindowsRendering.Variable), RuntimeInformation.ProcessArchitecture),
+            adapters => Log.LogInformation("Graphics adapters: {Adapters}", adapters)));
 
         builder = builder
             .ConfigureFonts(fonts =>
@@ -335,7 +302,4 @@ internal static class Program
         return builder;
     }
 
-    /// <summary><c>FILEE_RENDERING=software</c> on Linux.</summary>
-    internal static bool LinuxDrawsInSoftware => OperatingSystem.IsLinux()
-        && WindowsRendering.Normalize(Environment.GetEnvironmentVariable(WindowsRendering.Variable)) == "software";
 }
