@@ -1,7 +1,7 @@
 {
   "uuid": "filee-donut@filee.sh",
-  "name": "Filee donut at the cursor",
-  "description": "Enables Filee drag gestures on GNOME Wayland without input-device permissions, and places its conversion menu at the pointer.",
+  "name": "Menu Converter di kursor",
+  "description": "Mengaktifkan gestur seret Converter di GNOME Wayland tanpa izin perangkat input, serta menempatkan menu konversi di posisi penunjuk.",
   "version": 3,
   "shell-version": [
     "45",
