@@ -14,13 +14,13 @@ Converter adalah aplikasi desktop sumber terbuka untuk mengonversi berbagai jeni
 - Ditujukan khusus untuk Windows 10/11 64-bit (x64).
 - Antarmuka baru menggunakan Bahasa Indonesia sebagai bahasa awal.
 
-Daftar format dan panduan penggunaan lebih lengkap tersedia di [panduan Bahasa Indonesia](docs/readme/README.id.md).
+Daftar format dan panduan penggunaan lebih lengkap tersedia di [panduan Bahasa Indonesia](docs/readme/README.id.md). Pengelola dapat membaca [panduan penandatanganan dan penerbitan rilis](docs/RELEASING.md).
 
 ## Unduh
 
-Paket Converter akan diterbitkan melalui [GitHub Releases](https://github.com/Rulzz77/Filee/releases).
+Paket Converter diterbitkan melalui [GitHub Releases](https://github.com/Rulzz77/Filee/releases).
 
-**Rilis 1.0.0 sedang disiapkan.** Belum ada installer Converter yang dipublikasikan pada halaman rilis.
+**Rilis 1.0.0 belum dipublikasikan.** Halaman rilis akan menyediakan installer Windows x64 dan paket portable setelah pemeriksaan rilis selesai.
 
 ## Menjalankan dari sumber
 
