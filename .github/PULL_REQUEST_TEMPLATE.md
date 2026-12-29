@@ -1,35 +1,29 @@
-> [!TIP]
-> Start the title with a prefix so the PR is labeled automatically: `feat:` `fix:` `docs:` `ci:` `build:` `i18n:`
-> Example: `fix(hwp): keep tables when converting to DOCX`
+## Perubahan
 
-> [!NOTE]
-> Please write the title and description in English so reviewers and future contributors can follow the change. Code comments are in English too (see CONTRIBUTING.md).
+<!-- Jelaskan tujuan dan dampak perubahan. Sertakan nomor issue jika ada. -->
 
-## What does this change?
+## Jenis perubahan
 
-<!-- One or two sentences. Link the issue if there is one: Fixes #123 -->
+- [ ] Perbaikan bug
+- [ ] Fitur baru atau penyempurnaan
+- [ ] Format atau mesin baru
+- [ ] Terjemahan Bahasa Indonesia
+- [ ] Dokumentasi
+- [ ] Build, CI, atau dependensi
 
-## Type of change
-
-- [ ] Bug fix
-- [ ] New feature or improvement
-- [ ] New format or engine
-- [ ] Translation
-- [ ] Documentation
-- [ ] Build, CI or dependencies
-
-## How was it tested?
+## Pengujian
 
 - [ ] `dotnet format --verify-no-changes`
 - [ ] `dotnet test`
-- [ ] Tried it in the app (what you converted or clicked, and on which OS):
+- [ ] Dicoba langsung di aplikasi (jelaskan file atau alur yang diuji dan sistem operasi):
 
-## Screenshots (UI changes)
+## Tangkapan layar
 
-<!-- Drag images into this box. Rendered pages are in tests/Filee.App.Tests/bin/<config>/net10.0/screenshots, in a folder for each language (en, pt-BR, ...) -->
+<!-- Lampirkan bila perubahan memengaruhi tampilan aplikasi. -->
 
-## Checklist
+## Daftar periksa
 
-- [ ] New UI strings are in all `src/Filee.App/Assets/i18n/*.json` files
-- [ ] New third-party code or binaries are listed in `THIRD-PARTY-NOTICES.md`
-- [ ] The PR does one thing (unrelated changes go in a separate PR)
+- [ ] Teks antarmuka ditambahkan ke seluruh berkas bahasa yang didukung.
+- [ ] Kode atau biner pihak ketiga baru dicatat di THIRD-PARTY-NOTICES.md.
+- [ ] Perubahan terkait dan tidak mencampur pekerjaan yang tidak berkaitan.
+- [ ] Atribusi dan lisensi proyek sumber tetap dipertahankan.
