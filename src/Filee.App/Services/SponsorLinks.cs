@@ -11,20 +11,11 @@ public sealed record SponsorLink(string Id, string Name, string Url, string Icon
 
 public static class SponsorLinks
 {
-    public const string GitHubSponsorsUrl = "https://github.com/sponsors/KnifeLemon";
-    public const string FairyUrl = "https://fairy.hada.io/@filee";
-    public const string PatreonUrl = "https://patreon.com/KnifeLemon";
-    public const string KoFiUrl = "https://ko-fi.com/knifelemon";
-    public const string PayPalUrl = "https://paypal.me/knifelemon";
+    public const string RepositoryUrl = "https://github.com/Rulzz77/Filee";
 
-    private static readonly SponsorLink GitHub = new("github", "GitHub Sponsors", GitHubSponsorsUrl, "Brand.GitHubSponsors", "#BF3989");
-    private static readonly SponsorLink Fairy = new("fairy", "Fairy", FairyUrl, "Icon.Heart", "#2E9E6B");
-    private static readonly SponsorLink Patreon = new("patreon", "Patreon", PatreonUrl, "Brand.Patreon", "#141518");
-    private static readonly SponsorLink KoFi = new("kofi", "Ko-fi", KoFiUrl, "Brand.KoFi", "#FF5E5B");
-    private static readonly SponsorLink PayPal = new("paypal", "PayPal", PayPalUrl, "Brand.PayPal", "#003087");
+    private static readonly SponsorLink Repository = new(
+        "github", "GitHub", RepositoryUrl, "Icon.Star", "#7F77DD");
 
-    /// <summary>Every way, the one that suits <paramref name="language"/> first.</summary>
-    public static IReadOnlyList<SponsorLink> For(string language) => language == "ko"
-        ? [Fairy, GitHub, Patreon, KoFi, PayPal]
-        : [GitHub, Patreon, KoFi, PayPal, Fairy];
+    /// <summary>One safe support link owned by this project: its GitHub repository.</summary>
+    public static IReadOnlyList<SponsorLink> For(string language) => [Repository];
 }
