@@ -68,7 +68,13 @@ internal sealed class CliHost : IAsyncDisposable
     }
 
     /// <summary>Windows services for the Recycle Bin and physical-memory readings.</summary>
-    private static IPlatformServices PlatformServices() => new Filee.Platform.Windows.WindowsPlatformServices();
+    private static IPlatformServices PlatformServices()
+    {
+        if (!OperatingSystem.IsWindows())
+            throw new PlatformNotSupportedException("The Converter CLI supports Windows only.");
+
+        return new Filee.Platform.Windows.WindowsPlatformServices();
+    }
 
     public ValueTask DisposeAsync() => Queue.DisposeAsync();
 }
