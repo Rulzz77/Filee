@@ -91,7 +91,7 @@ public sealed partial class UpdateService : ObservableObject
         _http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
     }
 
-    /// <summary>GitHub repository from Directory.Build.props (FileeRepositoryUrl).</summary>
+    /// <summary>GitHub repository for Converter, read from the shared build properties.</summary>
     public static string RepositoryUrl =>
         typeof(UpdateService).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
             .FirstOrDefault(a => a.Key == "RepositoryUrl")?.Value ?? "https://github.com/Rulzz77/Filee";
