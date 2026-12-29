@@ -1,9 +1,7 @@
-// Removes per-user integration and downloaded engines after Filee exits. User settings remain for reinstalling.
+// Removes Windows per-user integration and downloaded engines after Converter exits. Settings remain for reinstalling.
 
 using Filee.Core.Platform;
 using Filee.Core.Settings;
-using Filee.Platform.Linux;
-using Filee.Platform.MacOS;
 using Filee.Platform.Windows;
 
 namespace Filee.App.Services;
@@ -12,9 +10,7 @@ internal static class UninstallCleanup
 {
     public static bool Run()
     {
-        IPlatformServices platform = OperatingSystem.IsWindows() ? new WindowsPlatformServices()
-            : OperatingSystem.IsMacOS() ? new MacOSPlatformServices()
-            : OperatingSystem.IsLinux() ? new LinuxPlatformServices() : new NullPlatformServices();
+        IPlatformServices platform = new WindowsPlatformServices();
         var succeeded = true;
         // A copy with its own data folder (FILEE_DATA_DIR) never registered anything: only its engines go.
         var integrated = UserDataStore.OverrideDirectory is null;
@@ -26,9 +22,7 @@ internal static class UninstallCleanup
             Clean(() => platform.SetCleanContextMenu(false, "", ""));
             Clean(() => platform.SetStartWithSystem(false, ""));
         }
-        if (integrated && OperatingSystem.IsLinux() && platform is LinuxPlatformServices linux)
-            Clean(() => linux.SetThunarShortcut(null));
-        if (integrated && OperatingSystem.IsWindows() && ExplorerMenuRegistration.IsSupportedOs)
+        if (integrated && ExplorerMenuRegistration.IsSupportedOs)
         {
             Clean(() =>
             {

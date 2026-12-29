@@ -18,8 +18,6 @@
     <ProjectReference Include="..\Filee.Engines\Filee.Engines.csproj" />
     <!-- "Replace the original" moves originals to the Recycle Bin / Trash (MoveToTrash), as the app does. -->
     <ProjectReference Include="..\Filee.Platform.Windows\Filee.Platform.Windows.csproj" />
-    <ProjectReference Include="..\Filee.Platform.Linux\Filee.Platform.Linux.csproj" />
-    <ProjectReference Include="..\Filee.Platform.MacOS\Filee.Platform.MacOS.csproj" />
   </ItemGroup>
 
   <!-- Error messages and built-in preset names, in English (the app's translation file). -->

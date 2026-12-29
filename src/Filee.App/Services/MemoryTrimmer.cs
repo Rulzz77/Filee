@@ -5,7 +5,6 @@
 using System.Diagnostics;
 using Filee.Core.Conversion;
 using Filee.Engines.Infrastructure;
-using Filee.Platform.Linux;
 using Filee.Platform.Windows;
 using Microsoft.Extensions.Logging;
 
@@ -76,8 +75,7 @@ public sealed class MemoryTrimmer : IDisposable
     }
 
     /// <summary>
-    /// Drops the engines' caches, collects every generation, then trims the working set (Windows) or gives malloc's free
-    /// memory back (Linux).
+    /// Drops the engines' caches, collects every generation, then trims the Windows working set.
     /// </summary>
     internal static void Trim(ILogger log)
     {
@@ -85,7 +83,6 @@ public sealed class MemoryTrimmer : IDisposable
         {
             var watch = Stopwatch.StartNew();
             var before = PrivateMegabytes();
-            var linuxBefore = ProcessMemoryUsage.Current();
             EngineCaches.Release();
             GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true, compacting: false);
             GC.WaitForPendingFinalizers();
@@ -97,20 +94,7 @@ public sealed class MemoryTrimmer : IDisposable
             // code with a pointer into managed memory: NativeMemoryStressTests converts under constant compaction.
             GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
             ProcessMemory.TrimWorkingSet();
-            NativeHeap.Trim();
             var committed = GC.GetGCMemoryInfo().TotalCommittedBytes / Megabyte;
-            if (linuxBefore is { } own && ProcessMemoryUsage.Current() is { } now)
-            {
-                // Windows' "private" means nothing here (see ProcessMemoryUsage). The split is what a report needs: what
-                // is the runtime's, what is malloc's, and what is left (mapped files, stacks, JIT code).
-                var malloc = NativeHeap.Usage();
-                log.LogInformation("Trimmed memory: own {Before} MB → {After} MB, resident {Resident} MB, anonymous {Anonymous} MB " +
-                                   "(managed heap {Heap} MB of {Committed} MB committed, malloc {MallocUsed} MB used, {MallocFree} MB free) in {Elapsed} ms",
-                    own.OwnBytes / Megabyte, now.OwnBytes / Megabyte, now.ResidentBytes / Megabyte, now.AnonymousBytes / Megabyte,
-                    GC.GetTotalMemory(false) / Megabyte, committed,
-                    malloc?.InUseBytes / Megabyte, malloc?.FreeBytes / Megabyte, watch.ElapsedMilliseconds);
-                return;
-            }
             log.LogInformation("Trimmed memory: private {Before} MB → {After} MB (managed heap {Heap} MB of {Committed} MB committed) in {Elapsed} ms",
                 before, PrivateMegabytes(), GC.GetTotalMemory(false) / Megabyte, committed, watch.ElapsedMilliseconds);
         }
