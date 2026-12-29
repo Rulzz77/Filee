@@ -3,7 +3,7 @@
 // publisher who signed this copy signed it too (Authenticode), and runs it;
 // Setup closes Filee, updates it in place (settings are kept) and starts it again. A portable copy, a copy run from
 // source, or a failed download opens a download page instead. The check works in every build.
-// An official build also carries the public half of Filee's update key: the SHA256SUMS file must then be signed with
+// An official build also carries the public half of Converter's update key: the SHA256SUMS file must then be signed with
 // it (UpdateSignature), on every platform, and a Windows installer must come from the publisher the build names.
 // The Windows files are also on Filee's download mirror (dl.filee.sh): a file GitHub doesn't hand out is taken from
 // there and checked the same way (#1593).
@@ -76,7 +76,7 @@ public sealed partial class UpdateService : ObservableObject
     /// GitHub's file: the signed SHA256SUMS, the installer's SHA-256 and its publisher. Linux and macOS files aren't
     /// copied there.
     /// </summary>
-    internal const string MirrorRoot = "https://dl.filee.sh/";
+    internal const string MirrorRoot = "";
 
     public UpdateService(ILogger<UpdateService> log) : this(log, new HttpClientHandler())
     {
@@ -90,14 +90,14 @@ public sealed partial class UpdateService : ObservableObject
         // the small files (SHA256SUMS and its signature, a few hundred bytes). Waiting longer for those doesn't help: one
         // that hasn't come in 20 s is stuck, and the mirror is tried instead (FetchAsync).
         _http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(20) };
-        _http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("Filee", CurrentVersion));
+        _http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("Converter", CurrentVersion));
         _http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
     }
 
     /// <summary>GitHub repository from Directory.Build.props (FileeRepositoryUrl).</summary>
     public static string RepositoryUrl =>
         typeof(UpdateService).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
-            .FirstOrDefault(a => a.Key == "RepositoryUrl")?.Value ?? "https://github.com/KnifeLemon/Filee";
+            .FirstOrDefault(a => a.Key == "RepositoryUrl")?.Value ?? "https://github.com/Rulzz77/Filee";
 
     public static string CurrentVersion =>
         typeof(UpdateService).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0]
@@ -116,7 +116,7 @@ public sealed partial class UpdateService : ObservableObject
     public static string LatestReleaseUrl => RepositoryUrl.TrimEnd('/') + "/releases/latest";
 
     /// <summary>The website: one big download button, friendlier than the GitHub release page.</summary>
-    public const string WebsiteUrl = "https://filee.sh/";
+    public const string WebsiteUrl = "https://github.com/Rulzz77/Filee/releases/latest";
 
     /// <summary>
     /// True when this copy was installed by Setup on Windows (uninstall.exe; the Inno Setup installer of 1.x put unins000.exe there),
@@ -795,7 +795,7 @@ public sealed partial class UpdateService : ObservableObject
     }
 
     /// <summary>"Filee-2.4.0-win-Setup.exe" → 2.4.0.</summary>
-    [GeneratedRegex(@"^Filee-(\d+\.\d+\.\d+)-")]
+    [GeneratedRegex(@"^(?:Converter|Filee)-(\d+\.\d+\.\d+)-")]
     private static partial Regex VersionInName();
 
     /// <summary>
@@ -822,7 +822,7 @@ public sealed partial class UpdateService : ObservableObject
         }
         else
         {
-            _log.LogInformation("This copy of Filee is not signed: the installer is checked by its SHA-256 only");
+            _log.LogInformation("This copy of Converter is not signed: the installer is checked by its SHA-256 only");
             return;
         }
         var signer = SignerOf(installer, true);
@@ -865,7 +865,8 @@ public sealed partial class UpdateService : ObservableObject
     /// </summary>
     internal string? MirrorUrl(string name)
     {
-        if (!IsWindowsTarget(TargetPlatform))
+        // Converter does not own Filee's private download mirror; use only assets attached to this repository's release.
+        if (MirrorRoot.Length == 0 || !IsWindowsTarget(TargetPlatform))
             return null;
         var version = VersionInName().Match(name);
         return version.Success ? MirrorRoot + version.Groups[1].Value + "/" + Uri.EscapeDataString(name) : null;
