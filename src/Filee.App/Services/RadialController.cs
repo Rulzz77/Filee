@@ -66,7 +66,6 @@ public sealed class RadialController(
     private int _dragGeneration;
     private bool _dragReachedDonut;
     private bool _dragEndedOnDonut;   // the window was told how the drag over it ended: a drop or a leave
-    private bool _fileDragsAccepted;
     private readonly ActivationGrace _grace = new();
 
     /// <summary>A gesture over something that isn't a file drag (a rubber-band selection) is common: a line now and then.</summary>
@@ -315,17 +314,6 @@ public sealed class RadialController(
             RestoreNativeWindow();
             donut.StopAnimations();
         };
-
-        // On native Wayland, hiding an xdg_toplevel surface causes the compositor to destroy its surface,
-        // and re-showing raises an InvalidOperationException. Track Closed to re-create on the next gesture.
-        if (Filee.Platform.Linux.WaylandSupport.NativeWaylandRequested)
-        {
-            window.Closed += (_, _) =>
-            {
-                if (ReferenceEquals(_window, window))
-                    _window = null;
-            };
-        }
 
         window.DragEntered += () => (_dragReachedDonut, _dragEndedOnDonut) = (true, false);
         // Tells "the drag reached the donut but brought no files" apart, with what it brought (file promises, say).
@@ -1293,11 +1281,6 @@ public sealed class RadialController(
         if (window.TryGetPlatformHandle()?.Handle is { } handle)
         {
             platform.RaiseTopmost(handle);
-            if (!_fileDragsAccepted && OperatingSystem.IsMacOS() && platform is Filee.Platform.MacOS.MacOSPlatformServices mac)
-            {
-                mac.AcceptFileDrags(handle);
-                _fileDragsAccepted = true;
-            }
         }
         _visible = true;
         if (activate)
