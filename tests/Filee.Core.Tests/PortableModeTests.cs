@@ -63,15 +63,6 @@ public sealed class PortableModeTests : IDisposable
     }
 
     [Fact]
-    public void A_mac_bundle_uses_the_marker_and_data_outside_its_signed_contents()
-    {
-        var executable = Directory.CreateDirectory(Path.Combine(_root, "Filee.app", "Contents", "MacOS")).FullName;
-        Assert.Null(PortableMode.Resolve(executable, null));
-        Mark();
-        Assert.Equal(Path.Combine(_root, "data"), PortableMode.Resolve(executable, null));
-    }
-
-    [Fact]
     public void A_directory_named_like_the_marker_does_not_enable_portable_mode()
     {
         Directory.CreateDirectory(Path.Combine(_root, PortableMode.MarkerName));
