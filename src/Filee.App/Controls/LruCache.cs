@@ -7,7 +7,7 @@ namespace Filee.App.Controls;
 
 /// <summary>
 /// At most <see cref="Capacity"/> entries; adding one more drops the entry looked up or added longest ago. Not thread
-/// safe: the slice label layout uses it on the UI thread only.
+/// safe: callers that share it across threads must synchronize access.
 /// </summary>
 internal sealed class LruCache<TKey, TValue> where TKey : notnull
 {
