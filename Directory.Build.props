@@ -23,14 +23,13 @@
     <FileeRepositoryUrl>https://github.com/Rulzz77/Filee</FileeRepositoryUrl>
     <RepositoryUrl>$(FileeRepositoryUrl)</RepositoryUrl>
 
-    <!-- What an official build (-p:FileeRelease=true) checks before it installs an update (UpdateService).
-         FileeUpdatePublicKey: the public half of Filee's update key (base64; build/new-update-key.ps1 makes the pair,
-         build/sign-checksums.ps1 signs every release's SHA256SUMS files with the private half). With a key, an
-         update without a valid signature is refused on every platform; empty, the same-release checksum is all.
-         FileeExpectedPublisher and FileeExpectedIssuer: the Authenticode certificate every Windows installer must be
-         signed with, its subject and the certificate authority that issued it. Before a renewed certificate comes
-         from another authority, ship a release that lists both issuers ("|" between them).
-         FileeExpectedSignerKeys: optionally the SHA-256s of the certificate public keys allowed, "|" between them. -->
+    <!-- What an official Converter build checks before installing an update (UpdateService).
+         FileeUpdatePublicKey is a legacy internal MSBuild property name: it carries Converter's public ECDSA key
+         (base64; build/new-update-key.ps1 creates the pair). Release workflow signs SHA256SUMS with the matching
+         private key and refuses to publish when the public key or GitHub Actions secrets are missing.
+         FileeExpectedPublisher and FileeExpectedIssuer pin the Authenticode certificate used to sign Windows
+         installers. Keep empty only while the release is explicitly unsigned; Windows may show SmartScreen warnings.
+         FileeExpectedSignerKeys optionally lists allowed certificate public-key SHA-256 hashes. -->
     <FileeUpdatePublicKey></FileeUpdatePublicKey>
     <FileeExpectedPublisher></FileeExpectedPublisher>
     <FileeExpectedIssuer></FileeExpectedIssuer>
