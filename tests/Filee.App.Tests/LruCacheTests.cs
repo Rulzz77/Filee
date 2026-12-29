@@ -83,6 +83,16 @@ public class LruCacheTests
         AssertHolds(cache, ("B", 20), ("D", 4), ("E", 5));
     }
 
+    [Fact]
+    public void A_cache_uses_the_supplied_key_comparer()
+    {
+        var cache = new LruCache<string, int>(2, StringComparer.OrdinalIgnoreCase);
+        cache.Add(@"C:\Temp\photo.jpg", 7);
+
+        Assert.True(cache.TryGetValue(@"c:\TEMP\PHOTO.JPG", out var value));
+        Assert.Equal(7, value);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
