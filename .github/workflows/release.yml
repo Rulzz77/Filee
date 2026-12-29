@@ -33,6 +33,10 @@ jobs:
           if ! grep -qE "^${heading//./\\.}[[:space:]]*$" CHANGELOG.md; then
             echo "::error::CHANGELOG.md has no section for ${version%%[-+]*}"; exit 1
           fi
+          # Never publish updates that have no cryptographic checksum signature.
+          if ! grep -Eq '<FileeUpdatePublicKey>[A-Za-z0-9+/=]+</FileeUpdatePublicKey>' Directory.Build.props; then
+            echo "::error::Converter update-signing public key is missing. Follow docs/RELEASING.md before tagging a release."; exit 1
+          fi
 
   windows-x64:
     needs: check
@@ -49,6 +53,18 @@ jobs:
         run: |
           $version = '${{ github.ref_name }}'.TrimStart('v')
           "value=$version" >> $env:GITHUB_OUTPUT
+      - name: Verify update-signing secrets are configured
+        shell: pwsh
+        env:
+          FILEE_UPDATE_PRIVATE_KEY: ${{ secrets.FILEE_UPDATE_PRIVATE_KEY }}
+          FILEE_UPDATE_KEY_PASSPHRASE: ${{ secrets.FILEE_UPDATE_KEY_PASSPHRASE }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:FILEE_UPDATE_PRIVATE_KEY)) {
+            throw 'GitHub Actions secret FILEE_UPDATE_PRIVATE_KEY is missing. See docs/RELEASING.md.'
+          }
+          if ([string]::IsNullOrWhiteSpace($env:FILEE_UPDATE_KEY_PASSPHRASE)) {
+            throw 'GitHub Actions secret FILEE_UPDATE_KEY_PASSPHRASE is missing. See docs/RELEASING.md.'
+          }
       - name: Fonts
         shell: pwsh
         run: ./build/fetch-fonts.ps1
@@ -115,6 +131,8 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FILEE_UPDATE_PRIVATE_KEY: ${{ secrets.FILEE_UPDATE_PRIVATE_KEY }}
+          FILEE_UPDATE_KEY_PASSPHRASE: ${{ secrets.FILEE_UPDATE_KEY_PASSPHRASE }}
         run: |
           $version = '${{ github.ref_name }}'.TrimStart('v')
           $changelog = Get-Content CHANGELOG.md -Raw -Encoding utf8
@@ -134,5 +152,21 @@ jobs:
           $notesFile = Join-Path $env:RUNNER_TEMP 'notes.md'
           Set-Content $notesFile $notes -Encoding utf8
           $assets = @(Get-ChildItem Releases -File | ForEach-Object FullName)
-          if ($assets.Count -ne 3) { throw "Expected exactly three Windows release assets, found $($assets.Count)." }
+          if ($assets.Count -ne 3) { throw "Expected three unsigned Windows outputs before signing, found $($assets.Count)." }
+
+          # Sign SHA256SUMS with the private key kept only in GitHub Actions secrets.
+          [xml]$props = Get-Content Directory.Build.props -Raw
+          $publicKey = [string]$props.Project.PropertyGroup.FileeUpdatePublicKey
+          if ([string]::IsNullOrWhiteSpace($publicKey)) { throw 'FileeUpdatePublicKey is missing from Directory.Build.props.' }
+          $keyPath = Join-Path $env:RUNNER_TEMP 'converter-update-private.pem'
+          try {
+            [IO.File]::WriteAllText($keyPath, $env:FILEE_UPDATE_PRIVATE_KEY, [Text.Encoding]::ASCII)
+            ./build/sign-checksums.ps1 -Folder Releases -PrivateKeyPath $keyPath -PublicKey $publicKey -Passphrase $env:FILEE_UPDATE_KEY_PASSPHRASE
+          }
+          finally {
+            Remove-Item $keyPath -Force -ErrorAction SilentlyContinue
+          }
+
+          $assets = @(Get-ChildItem Releases -File | ForEach-Object FullName)
+          if ($assets.Count -ne 4) { throw "Expected three Windows assets plus one checksum signature, found $($assets.Count)." }
           gh release create '${{ github.ref_name }}' --title "Converter $version" --notes-file $notesFile --verify-tag @assets
