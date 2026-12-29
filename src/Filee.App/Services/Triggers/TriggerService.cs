@@ -23,8 +23,6 @@ public sealed class TriggerService : IDisposable
     private QueuedGlobalHook? _hook;
     private Thread? _hookThread;
     private readonly Func<QueuedGlobalHook> _createHook;
-    private GnomePointerBridge? _gnomeBridge;
-    private GnomePointerInput? _gnomeInput;
     private HashSet<string> _excluded = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
@@ -135,17 +133,8 @@ public sealed class TriggerService : IDisposable
     /// <summary>Last known cursor position (physical pixels).</summary>
     public (int X, int Y) LastCursor { get; private set; }
 
-    public bool IsRunning => GnomeExtensionStatus == GnomeBridgeStatus.Connected || _hook?.IsRunning == true;
-
-    /// <summary>Where the GNOME Shell extension connection stands, or null when Filee doesn't use it.</summary>
-    internal GnomeBridgeStatus? GnomeExtensionStatus { get; private set; }
+    public bool IsRunning => _hook?.IsRunning == true;
     public string? Error { get; private set; }
-
-    /// <summary>
-    /// Linux: libuiohook could not load its X11 back end (libuiohook-xrecord.so), usually a missing X library
-    /// (libXtst, libXt) or not an X11 session. <see cref="Error"/> keeps the raw message.
-    /// </summary>
-    public bool LinuxBackendMissing { get; private set; }
 
     public event EventHandler? StatusChanged;
 
@@ -163,38 +152,13 @@ public sealed class TriggerService : IDisposable
             StringComparer.OrdinalIgnoreCase);
     }
 
-    /// <summary>macOS without Accessibility permission: gestures wait for it (and start by themselves once it is given).</summary>
-    public bool NeedsPermission { get; private set; }
-
-    private Timer? _permissionWatch;
-
-    /// <summary>
-    /// macOS: whether to show the system's Accessibility alert: gestures wait for the permission, a drag gesture is
-    /// on, and Filee hasn't asked before. Once, not at every start (#316): after an update of the ad-hoc signed app,
-    /// the list can show Filee switched on while macOS still denies it, and the alert came back at every start. The
-    /// Home reminder stays until the permission is given and says to remove Filee from the list and add it again.
-    /// </summary>
-    internal static bool ShouldAskForPermission(AppSettings settings, bool needsPermission) =>
-        needsPermission && !settings.AccessibilityPromptShown
-        && settings.Triggers.Any(t => t.Enabled && t.Kind == TriggerKind.Drag);
-
     public void Start()
     {
         if (_hook is not null)
             return;
         if (!_platform.SupportsGlobalPointerGestures)
-        {
-            if (OperatingSystem.IsMacOS())
-                WatchForPermission();
             return;
-        }
-        if (NeedsPermission)
-        {
-            NeedsPermission = false;
-            NotifyStatus();
-        }
         Error = null;
-        LinuxBackendMissing = false;
         try
         {
             // Background threads: a hook that fails to stop can never keep Filee running after it quits.
@@ -221,8 +185,6 @@ public sealed class TriggerService : IDisposable
             };
             _hook.MouseDragged += (_, e) => OnMove(e);
             _hook.MouseMoved += (_, e) => OnMove(e);
-            _hook.MouseDraggedRelative += (_, e) => OnRelativeMove(e);
-            _hook.MouseMovedRelative += (_, e) => OnRelativeMove(e);
             _hook.KeyPressed += (_, e) =>
             {
                 if (IsSentCopyKey(e.Data.KeyCode, e.IsEventSimulated))
@@ -255,13 +217,13 @@ public sealed class TriggerService : IDisposable
                     NotifyStatus();
                 }
             })
-            // Highest: Windows holds every mouse move until this thread has queued it (#511). It does nothing else.
+            // Highest: keeps the low-level Windows mouse hook responsive; this thread does nothing else.
             { IsBackground = true, Name = "Filee global input", Priority = ThreadPriority.Highest };
             _hookThread.Start();
         }
         catch (Exception ex)
         {
-            // e.g. macOS without Accessibility permission. The app keeps working via the drop zone / context menu.
+            // The app keeps working via the drop zone / Explorer menu if the hook cannot start.
             ReportFailure(ex, "Could not start the global input hook");
             _hook?.Dispose();
             _hook = null;
@@ -270,70 +232,15 @@ public sealed class TriggerService : IDisposable
         }
     }
 
-    private void StartGnomeBridge()
-    {
-        if (_gnomeBridge is not null)
-            return;
-        Error = null;
-        LinuxBackendMissing = false;
-        if (GnomePointerBridge.SocketPath is not { } path)
-        {
-            // A GNOME Wayland session always sets it, so this stays in the log; the page shows gestures as stopped.
-            _log.LogWarning("GNOME pointer integration needs XDG_RUNTIME_DIR; drag gestures stay off");
-            NotifyStatus();
-            return;
-        }
-        GnomeExtensionStatus = GnomeBridgeStatus.Waiting;
-        _gnomeInput = new GnomePointerInput(_detector);
-        GnomePointerBridge? bridge = null;
-        bridge = new GnomePointerBridge(path, state => Post(() =>
-        {
-            if (!ReferenceEquals(_gnomeBridge, bridge))
-                return;
-            LastCursor = (state.X, state.Y);
-            _gnomeInput?.Apply(state);
-        }), status => Post(() =>
-        {
-            if (!ReferenceEquals(_gnomeBridge, bridge) || status == GnomeExtensionStatus)
-                return;
-            if (GnomeExtensionStatus == GnomeBridgeStatus.Connected)
-                _gnomeInput?.Reset(LastCursor.X, LastCursor.Y);
-            GnomeExtensionStatus = status;
-            if (status == GnomeBridgeStatus.VersionMismatch)
-                _log.LogWarning("GNOME pointer extension speaks another protocol version than this Filee ({Version}); " +
-                    "sign out and in to load the installed extension", GnomePointerState.ProtocolVersion);
-            else
-                _log.LogInformation("GNOME pointer extension {State}",
-                    status == GnomeBridgeStatus.Connected ? "connected" : "disconnected; waiting to reconnect");
-            NotifyStatus();
-        }));
-        _gnomeBridge = bridge;
-        _log.LogInformation("Waiting for the Filee GNOME pointer extension (no input-device permission required)");
-        NotifyStatus();
-    }
-
     private void ReportFailure(Exception exception, string message)
     {
         // The raw libuiohook result goes to the log either way (the packaged-app smoke test looks for it).
         var result = (exception as HookException)?.Result.ToString() ?? "none";
         _log.LogError(exception, "{Message} (libuiohook result: {Result})", message, result);
-        LinuxBackendMissing = OperatingSystem.IsLinux() && IsMissingLinuxBackend(exception);
         Error = exception.Message;
     }
 
-    /// <summary>libuiohook's loader could not dlopen its Linux back end (ErrorLinuxLoadBackend).</summary>
-    internal static bool IsMissingLinuxBackend(Exception exception) =>
-        exception is HookException { Result: UioHookResult.ErrorLinuxLoadBackend };
-
-    // Wayland (experimental): presses carry no position and a mouse only moves relatively, while tablets and virtual
-    // machines still send absolute moves. So a running estimate is kept: absolute moves set it, relative moves add to
-    // it, and presses start from it. It is only good for the drag threshold and drifts over a long hover. Placing the
-    // donut at the real cursor is a KWin script's job (installer/linux/kwin), and LastCursor is left alone because
-    // the estimate is not a screen position.
-    private int _estX, _estY;
-
-    private (int X, int Y) ButtonPoint(MouseHookEventArgs e) =>
-        _platform.PressCarriesPosition ? (e.Data.X, e.Data.Y) : (_estX, _estY);
+    private static (int X, int Y) ButtonPoint(MouseHookEventArgs e) => (e.Data.X, e.Data.Y);
 
     private void OnMove(MouseHookEventArgs e)
     {
@@ -349,15 +256,6 @@ public sealed class TriggerService : IDisposable
             _farthest = Math.Max(_farthest, Math.Max(Math.Abs(e.Data.X - _pressX), Math.Abs(e.Data.Y - _pressY)));
         }
         _detector.MouseMove(e.Data.X, e.Data.Y, MoveModifiers(e.RawEvent.Mask), HeldButton(e.RawEvent.Mask));
-    }
-
-    private void OnRelativeMove(MouseHookEventArgs e)
-    {
-        _estX += e.Data.X;
-        _estY += e.Data.Y;
-        if (Trace && HeldButton(e.RawEvent.Mask) != TriggerMouseButton.None)
-            _log.LogInformation("Trace: relative move {Dx},{Dy} -> {X},{Y}, mask {Mask}", e.Data.X, e.Data.Y, _estX, _estY, e.RawEvent.Mask);
-        _detector.MouseMove(_estX, _estY, MoveModifiers(e.RawEvent.Mask), HeldButton(e.RawEvent.Mask));
     }
 
     /// <summary>
@@ -454,38 +352,8 @@ public sealed class TriggerService : IDisposable
         return name.StartsWith("Vc", StringComparison.Ordinal) ? name[2..] : name;
     }
 
-    /// <summary>
-    /// Checks every two seconds whether the user switched Filee on under Accessibility, then starts the gestures;
-    /// no restart needed.
-    /// </summary>
-    private void WatchForPermission()
-    {
-        if (!NeedsPermission)
-        {
-            NeedsPermission = true;
-            _log.LogInformation("Gestures wait for the Accessibility permission");
-            NotifyStatus();
-        }
-        _permissionWatch ??= new Timer(_ =>
-        {
-            if (!_platform.SupportsGlobalPointerGestures)
-                return;
-            _permissionWatch?.Dispose();
-            _permissionWatch = null;
-            _log.LogInformation("Accessibility permission granted");
-            Post(Start);
-        }, null, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(2));
-    }
-
     public void Dispose()
     {
-        _gnomeBridge?.Dispose();
-        _gnomeBridge = null;
-        GnomeExtensionStatus = null;
-        _gnomeInput?.Reset(LastCursor.X, LastCursor.Y);
-        _gnomeInput = null;
-        _permissionWatch?.Dispose();
-        _permissionWatch = null;
         try
         {
             // Stop the native hook and let its Run thread end before disposing (#358): SharpHook's Dispose closes the

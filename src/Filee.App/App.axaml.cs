@@ -68,8 +68,7 @@ public partial class App : Application
         var watchdog = new UiWatchdog(action => Dispatcher.UIThread.Post(action), AppHost.Get<ILogger<UiWatchdog>>());
         watchdog.Start();
         var store = AppHost.Get<UserDataStore>();
-        if (Program.PreloadedStore is null)
-            store.Load();
+        store.Load();
         // Watermark logos (#2093) are read from this data folder's copies. Copies no preset or history entry names (a
         // logo replaced, a preset deleted) are removed now, before anything converts: a conversion running when a
         // logo was replaced still read the old one. Only the app removes them, so an unsaved choice in its preset

@@ -10,8 +10,6 @@ using Filee.App.Services.Triggers;
 using Filee.Core.Localization;
 using Filee.Core.Platform;
 using Filee.Core.Settings;
-using Filee.Platform.Linux;
-using Filee.Platform.MacOS;
 using ModifierKeys = Filee.Core.Settings.ModifierKeys;
 
 namespace Filee.App.ViewModels.Pages;
@@ -33,10 +31,8 @@ public sealed partial class TriggerGestureViewModel : ObservableObject
         Kinds = Enum.GetValues<TriggerKind>().Select(k => new Choice<TriggerKind>(k, loc[$"triggers.kind.{k}"])).ToList();
         Buttons = Enum.GetValues<TriggerMouseButton>().Where(b => b != TriggerMouseButton.None)
             .Select(b => new Choice<TriggerMouseButton>(b, loc[$"triggers.button.{b}"])).ToList();
-        // The file manager has its own name on each system: Explorer, Finder, the Linux desktop's file manager.
-        var platform = OperatingSystem.IsMacOS() ? "_macos" : OperatingSystem.IsLinux() ? "_linux" : "";
         Scopes = Enum.GetValues<TriggerScope>()
-            .Select(s => new Choice<TriggerScope>(s, loc[s == TriggerScope.FileManager ? $"triggers.scope.{s}{platform}" : $"triggers.scope.{s}"]))
+            .Select(s => new Choice<TriggerScope>(s, loc[$"triggers.scope.{s}"]))
             .ToList();
         Faces = Enum.GetValues<DonutFace>().Select(f => new Choice<DonutFace>(f, loc[$"triggers.face.{f}"])).ToList();
         RecordLabel = loc["triggers.record"];
@@ -71,9 +67,9 @@ public sealed partial class TriggerGestureViewModel : ObservableObject
     public string RecordLabel { get; }
     public string RecordingLabel { get; }
     public string SystemLabel { get; }
-    public string MetaLabel => OperatingSystem.IsMacOS() ? "⌘ Cmd" : GestureText.MetaKey;
-    public string CtrlLabel => OperatingSystem.IsMacOS() ? "⌃ Control" : "Ctrl";
-    public string AltLabel => OperatingSystem.IsMacOS() ? "⌥ Option" : "Alt";
+    public string MetaLabel => GestureText.MetaKey;
+    public string CtrlLabel => "Ctrl";
+    public string AltLabel => "Alt";
     public bool ClipboardAvailable { get; }
     public bool CopySelectionAvailable { get; }
 
@@ -280,7 +276,6 @@ public sealed partial class TriggersPageViewModel : ObservableObject, IDisposabl
     private readonly IPlatformServices? _platform;
     private readonly TriggerService? _triggers;
     private readonly SystemIntegrationService? _integration;
-    private string? _accessibilityError;
 
     public TriggersPageViewModel(UserDataStore store, ILocalizer loc, IPlatformServices? platform = null, TriggerService? triggers = null,
         SystemIntegrationService? integration = null)
@@ -305,56 +300,17 @@ public sealed partial class TriggersPageViewModel : ObservableObject, IDisposabl
 
     public ObservableCollection<TriggerGestureViewModel> Gestures { get; } = [];
 
-    public bool IsMacOS => _platform is MacOSPlatformServices;
-    public bool CanRetryHook => _triggers is not null && (_platform?.SupportsGlobalPointerGestures == true || IsMacOS);
-    public string? IntegrationError => _accessibilityError ?? _integration?.Error;
-    public string? PlatformNotice => _platform switch
-    {
-        MacOSPlatformServices => _loc["triggers.macos_permissions"],
-        // FILEE_WAYLAND_GESTURES=0 turns the GNOME bridge off; the plain Wayland notice applies then.
-        LinuxPlatformServices when OperatingSystem.IsLinux() && LinuxPlatformServices.UsesGnomePointerBridge =>
-            _loc["triggers.linux_gnome_wayland"],
-        LinuxPlatformServices linux when OperatingSystem.IsLinux() && LinuxPlatformServices.IsWaylandSession =>
-            _loc[linux.SupportsGlobalPointerGestures ? "triggers.linux_wayland_experimental" : "triggers.linux_wayland"],
-        LinuxPlatformServices => _loc["triggers.linux_x11"],
-        _ => null,
-    };
-    public string? HookStatus => _triggers?.Error is { } error ? HookFailure(_loc, error, _triggers.LinuxBackendMissing)
-        : _triggers?.GnomeExtensionStatus is { } gnome ? _loc[GnomeStatusKey(gnome)]
+    public bool CanRetryHook => _triggers is not null && _platform?.SupportsGlobalPointerGestures == true;
+    public string? IntegrationError => _integration?.Error;
+    public string? PlatformNotice => null;
+    public string? HookStatus => _triggers?.Error is { } error ? HookFailure(_loc, error)
         : _triggers is null ? null : _loc[_triggers.IsRunning ? "triggers.hook_running" : "triggers.hook_stopped"];
 
-    internal static string GnomeStatusKey(GnomeBridgeStatus status) => status switch
-    {
-        GnomeBridgeStatus.Connected => "triggers.hook_running",
-        GnomeBridgeStatus.VersionMismatch => "triggers.gnome_version_mismatch",
-        _ => "triggers.gnome_waiting",
-    };
-
-    /// <summary>
-    /// A Linux back end that doesn't load is explained (X11 session, X libraries) instead of showing libuiohook's
-    /// result code; the code is in the log.
-    /// </summary>
-    internal static string HookFailure(ILocalizer loc, string error, bool linuxBackendMissing) =>
-        linuxBackendMissing ? loc["triggers.hook_linux_backend"] : loc.Format("triggers.hook_failed", error);
+    internal static string HookFailure(ILocalizer loc, string error) =>
+        loc.Format("triggers.hook_failed", error);
 
     private void OnTriggerStatusChanged(object? sender, EventArgs e) => OnPropertyChanged(nameof(HookStatus));
     private void OnTriggerSettingsChanged(object? sender, EventArgs e) => OnPropertyChanged(nameof(IntegrationError));
-
-    [RelayCommand]
-    private void OpenAccessibility()
-    {
-        try
-        {
-            _accessibilityError = null;
-            if (OperatingSystem.IsMacOS() && _platform is MacOSPlatformServices mac)
-                mac.OpenAccessibilitySettings();
-        }
-        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or IOException)
-        {
-            _accessibilityError = ex.Message;
-        }
-        OnPropertyChanged(nameof(IntegrationError));
-    }
 
     [RelayCommand]
     private void RetryHook()
