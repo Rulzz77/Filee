@@ -307,7 +307,7 @@ public sealed class Installer(SetupContext context, SetupPayload payload)
         var uninstaller = Path.Combine(folder, SetupNames.UninstallerExe);
         var repository = SetupInfo.RepositoryUrl.TrimEnd('/');
         Registry.DeleteKey(hive, key);
-        Registry.SetString(hive, key, "DisplayName", SetupNames.AppName);
+        Registry.SetString(hive, key, "DisplayName", SetupNames.ProductDisplayName);
         Registry.SetString(hive, key, "DisplayVersion", version);
         Registry.SetString(hive, key, "Publisher", SetupNames.Publisher);
         Registry.SetString(hive, key, "DisplayIcon", Path.Combine(folder, SetupNames.AppExe));
