@@ -930,7 +930,7 @@
   "update.downloading_short": "Mengunduh… {0}%",
   "update.installing_short": "Memperbarui…",
   "update.installing": "Penginstal sedang berjalan. Converter akan terbuka kembali setelah selesai.",
-  "update.failed": "Pembaruan otomatis tidak dapat dilakukan. Unduh versi terbaru dari GitHub Converter.",
+  "update.failed": "Pembaruan otomatis tidak dapat dilakukan. Unduh versi terbaru dari halaman rilis Converter di GitHub.",
   "update.failed_alert": "Pembaruan tidak dapat diunduh.\nTekan OK untuk membuka halaman rilis Converter di GitHub.",
   "update.unverified_alert": "Asal pembaruan tidak dapat diverifikasi, jadi pembaruan tidak dipasang.\nTekan OK untuk membuka halaman rilis Converter di GitHub.",
   "update.rolled_back_alert": "Pembaruan gagal dipasang, sehingga Converter mempertahankan versi sebelumnya.\nTekan OK untuk membuka halaman rilis Converter di GitHub.",
