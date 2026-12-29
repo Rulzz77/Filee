@@ -1,12 +1,11 @@
 // Update check against GitHub Releases. When a newer version is out the app says so (sidebar, notice, tray). In an
 // installed copy "Update" downloads the new installer, checks it against the release's SHA256SUMS file and that the
 // publisher who signed this copy signed it too (Authenticode), and runs it;
-// Setup closes Filee, updates it in place (settings are kept) and starts it again. A portable copy, a copy run from
+// Setup closes Converter, updates it in place (settings are kept) and starts it again. A portable copy, a copy run from
 // source, or a failed download opens a download page instead. The check works in every build.
 // An official build also carries the public half of Converter's update key: the SHA256SUMS file must then be signed with
 // it (UpdateSignature), on every platform, and a Windows installer must come from the publisher the build names.
-// The Windows files are also on Filee's download mirror (dl.filee.sh): a file GitHub doesn't hand out is taken from
-// there and checked the same way (#1593).
+// Converter uses only files attached to its own GitHub Releases; no upstream Filee download mirror is used.
 
 using System.ComponentModel;
 using System.Diagnostics;
@@ -35,7 +34,7 @@ public enum UpdateStep
 {
     Idle,
     Downloading,
-    /// <summary>The installer is running (it shows its own progress window and closes Filee).</summary>
+    /// <summary>The installer is running (it shows its own progress window and closes Converter).</summary>
     Installing,
     /// <summary>The update did not work; the download page was opened instead.</summary>
     Failed,
@@ -45,7 +44,7 @@ public enum UpdateStep
 
 public sealed partial class UpdateService : ObservableObject
 {
-    /// <summary>How often a running Filee (it lives in the tray for days) looks for a new version.</summary>
+    /// <summary>How often a running Converter (it lives in the tray for days) looks for a new version.</summary>
     private static readonly TimeSpan CheckInterval = TimeSpan.FromHours(6);
 
     /// <summary>A download that receives nothing for this long is given up.</summary>
@@ -56,7 +55,7 @@ public sealed partial class UpdateService : ObservableObject
 
     /// <summary>
     /// Setup without the wizard: only its progress window shows. Updates keep the earlier choices anyway, and Setup
-    /// starts Filee again when it is done.
+    /// starts Converter again when it is done.
     /// </summary>
     internal const string InstallerArguments = "/SILENT /NORESTART";
 
@@ -278,7 +277,7 @@ public sealed partial class UpdateService : ObservableObject
     /// </summary>
     internal Func<string, bool, AuthenticodeSigner?> SignerOf { get; init; } = Authenticode.TrustedSigner;
 
-    /// <summary>This copy of Filee, whose publisher must have signed the installer too (tests set it).</summary>
+    /// <summary>This copy of Converter, whose publisher must have signed the installer too (tests set it).</summary>
     internal string? OwnProgram { get; init; } = Environment.ProcessPath;
 
     /// <summary>
@@ -326,7 +325,7 @@ public sealed partial class UpdateService : ObservableObject
     /// <summary>
     /// Raised on the UI thread after every check that finds a newer version than this one (<see cref="CheckAsync"/>,
     /// so every few hours too), also when the last check already found it: whoever shows a card decides whether it is
-    /// due (<see cref="UpdateNoticeRules"/>), so a card put off with Later comes back while Filee keeps running.
+    /// due (<see cref="UpdateNoticeRules"/>), so a card put off with Later comes back while Converter keeps running.
     /// </summary>
     public event EventHandler<string>? UpdateFound;
 
@@ -401,7 +400,7 @@ public sealed partial class UpdateService : ObservableObject
             });
             return true;
         }
-        // Offline, DNS failure, timeout, a connection dropped while reading, or an unexpected answer: Filee works
+        // Offline, DNS failure, timeout, a connection dropped while reading, or an unexpected answer: Converter works
         // offline, so a failed check is only logged and the next one is tried later.
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or JsonException
                                        or InvalidOperationException)
@@ -791,14 +790,14 @@ public sealed partial class UpdateService : ObservableObject
         _log.LogInformation("{Name} is signed with Converter's update key", checksums.Name);
     }
 
-    /// <summary>"Filee-2.4.0-win-Setup.exe" → 2.4.0.</summary>
+    /// <summary>"Converter-1.0.0-win-Setup.exe" → 1.0.0.</summary>
     [GeneratedRegex(@"^(?:Converter|Filee)-(\d+\.\d+\.\d+)-")]
     private static partial Regex VersionInName();
 
     /// <summary>
     /// Throws <see cref="UpdateVerificationException"/> (and deletes the installer) unless <paramref name="installer"/>
     /// is signed by the publisher this build names (<see cref="ExpectedPublisher"/>) or, without one, by the publisher
-    /// that signed this copy of Filee. The checksum file sits on the same release as the installer, so it can't tell a
+    /// that signed this copy of Converter. The checksum file sits on the same release as the installer, so it can't tell a
     /// replaced installer from the real one; the signature can. A subject is only text, so the certificate authority
     /// that issued the certificate must match too. A copy that is not signed itself and names no publisher (built from
     /// source) has nothing to compare with and keeps to the checksum.
@@ -861,7 +860,7 @@ public sealed partial class UpdateService : ObservableObject
     /// </summary>
     internal string? MirrorUrl(string name)
     {
-        // Converter does not own Filee's private download mirror; use only assets attached to this repository's release.
+        // No private mirror fallback is configured; use only assets attached to this repository's release.
         if (MirrorRoot.Length == 0 || !IsWindowsTarget(TargetPlatform))
             return null;
         var version = VersionInName().Match(name);
@@ -1047,10 +1046,8 @@ public sealed partial class UpdateService : ObservableObject
         if (!release.TryGetProperty("assets", out var assets) || assets.ValueKind != JsonValueKind.Array)
             return (null, null);
 
-        // Windows has one checksum file for x64 and ARM64, Filee-<v>-SHA256SUMS.txt: Filee 2.4.0 and older take the
-        // last file ending in -SHA256SUMS.txt that isn't Linux or macOS, so an ARM64 one next to it would break their
-        // updates. The x64 Setup is Filee-<v>-win-Setup.exe, the ARM64 one Filee-<v>-win-arm64-Setup.exe; the portable
-        // zips are Filee-<v>-win-Portable.zip and Filee-<v>-win-arm64-Portable.zip and share that checksum file.
+        // Converter Windows x64 releases use one checksum file named Converter-<v>-SHA256SUMS.txt.
+        // The x64 Setup is Converter-<v>-win-Setup.exe and the portable zip is Converter-<v>-win-Portable.zip.
         var isUnix = target.StartsWith("linux-", StringComparison.OrdinalIgnoreCase)
                      || target.StartsWith("osx-", StringComparison.OrdinalIgnoreCase);
         var isWinPortable = IsWindowsPortable(target);

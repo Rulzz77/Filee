@@ -1,7 +1,10 @@
 # Third-party notices
 
-Filee is MIT-licensed. It uses and redistributes the following third-party software.
-Each component remains under its own license.
+Converter is an MIT-licensed derivative of the Filee project. Original copyright notices, attribution, and third-party
+license terms are retained. Each component remains under its own license.
+
+The current Converter release target is Windows 10/11 x64 only. Historical Linux, macOS, and ARM64 component notes
+below are retained only where they explain upstream provenance; those platform packages are not distributed by Converter.
 
 ## Libraries (NuGet)
 
@@ -46,10 +49,10 @@ Each component remains under its own license.
 | cu2qu (fontTools): the cubic-to-quadratic approach followed by `Filee.Engines/Fonts/Cff/CubicToQuadratic.cs` | Apache-2.0, Copyright 2016 Google Inc. | https://github.com/fonttools/fonttools |
 
 libuiohook (the native input hook inside SharpHook) is the fork https://github.com/TolikPylypchuk/libuiohook, licensed
-under the GNU LGPL-3.0 (`COPYING.LESSER.md` in its repository). Filee loads SharpHook's unmodified build of it
+under the GNU LGPL-3.0 (`COPYING.LESSER.md` in its repository). Converter loads SharpHook's unmodified build of it
 dynamically; you may replace those libraries with your own build of libuiohook.
 
-Used by the tests only (not redistributed): DocumentFormat.OpenXml (Open XML SDK, MIT, https://github.com/dotnet/Open-XML-SDK) validates the DOCX files Filee writes.
+Used by the tests only (not redistributed): DocumentFormat.OpenXml (Open XML SDK, MIT, https://github.com/dotnet/Open-XML-SDK) validates the DOCX files Converter writes.
 
 ## Engines
 
@@ -73,7 +76,7 @@ Filee's CI from the unmodified source the package was built from (commit `405b17
 
 7-Zip is Copyright (C) 1999-2026 Igor Pavlov; its `License.txt` is installed next to it (`engines/7zip`). The RAR
 decompression code in `7z.dll` is under the unRAR license restriction: it may be used to unpack RAR archives, but not
-to develop a RAR (WinRAR) compatible archiver or to re-create the RAR compression algorithm. Filee only reads RAR
+to develop a RAR (WinRAR) compatible archiver or to re-create the RAR compression algorithm. Converter only reads RAR
 files. Source code: https://github.com/ip7z/7zip.
 
 Downloaded from their official release pages when the user chooses to install them
@@ -159,7 +162,7 @@ below are under `usr/share/doc/<package>/copyright` in both AppImages.
 Neither AppImage contains a copyright file for the last five rows. Mayo's source dependencies, and the components
 embedded in Open CASCADE, Qt and Assimp, are listed under [the Windows download](#mayo-windows-x64-download).
 
-## Windows 11 Explorer menu (FileeExplorerMenu.dll)
+## Windows 11 Explorer menu (FileeExplorerMenu.dll, internal filename)
 
 The DLL is Filee's own C code, compiled with the Zig toolchain (a build tool, not shipped) against the mingw-w64
 Windows headers, without a C runtime. Pieces of these projects that can end up in the binary:
@@ -171,7 +174,7 @@ Windows headers, without a C runtime. Pieces of these projects that can end up i
 
 ## Installer
 
-`Filee-<version>-win-Setup.exe` is Filee's own installer (`src/Filee.Setup`, MIT like the app). It contains the
+`Converter-<version>-win-Setup.exe` is Converter's own installer (`src/Filee.Setup`, MIT like the app). It contains the
 .NET runtime, Avalonia, SkiaSharp, HarfBuzzSharp, CommunityToolkit.Mvvm and SharpCompress (LZMA) listed in this file,
 the x86 branch filter of the LZMA SDK (public domain, Igor Pavlov, https://www.7-zip.org/sdk.html), and the published
 app as its payload. Filee 1.x's installer was built with Inno Setup, which is no longer used.
