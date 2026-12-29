@@ -219,7 +219,7 @@ public sealed class AppSettings
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
 
     /// <summary><c>"auto"</c>, <c>"en"</c>, <c>"ko"</c> or <c>"zh-CN"</c>.</summary>
-    public string Language { get; set; } = "auto";
+    public string Language { get; set; } = "id";
 
     public bool StartWithSystem { get; set; } = true;
 
