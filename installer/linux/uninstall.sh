@@ -17,7 +17,7 @@ expected = root.resolve() / 'filee' / 'application'
 if target.is_symlink() or target.resolve() != expected:
     raise SystemExit('Refusing to remove an installation outside its expected directory.')
 if (target / '.filee-package').read_text(encoding='utf-8').strip() != 'com.filee.app':
-    raise SystemExit('The directory is not an installation created by Filee.')
+    raise SystemExit('Direktori ini bukan instalasi Converter yang dikenali.')
 PY
 "$install_dir/Filee" --uninstall-cleanup
 if [ -f "$gnome_extension_dir/.filee-package" ] && [ "$(cat "$gnome_extension_dir/.filee-package")" = 'com.filee.app' ]; then
