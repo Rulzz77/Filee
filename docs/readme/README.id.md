@@ -37,9 +37,7 @@ dotnet test Filee.slnx
 
 ## Sistem operasi
 
-- Windows 10/11.
-- Linux x64/ARM64 (Ubuntu 22.04+ menurut panduan proyek sumber).
-- macOS 13+ (dukungan pratinjau dari proyek sumber).
+Converter hanya menyediakan paket resmi untuk **Windows 10/11 64-bit (x64)**. Paket dan installer Linux, macOS, serta Windows ARM64 tidak lagi diterbitkan.
 
 ## Catatan kompatibilitas
 
