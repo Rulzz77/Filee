@@ -1,43 +1,21 @@
 # Panduan rilis Converter
 
-Panduan ini khusus untuk pengelola repository. Paket resmi Converter menargetkan Windows 10/11 x64.
+Paket resmi Converter ditujukan untuk Windows 10/11 x64. Proses rilis pribadi tidak memerlukan PowerShell 7 di PC pengelola, private key, public key, atau GitHub Actions Secrets tambahan.
 
-## 1. Buat kunci verifikasi update
+## Isi rilis
 
-Kunci ini berbeda dari sertifikat code-signing Windows. Kunci ECDSA P-256 dipakai untuk menandatangani file checksum rilis; aplikasi menyimpan public key dan menolak update otomatis yang checksum-nya tidak memiliki tanda tangan valid.
+Workflow GitHub Actions membuat tiga file:
+- `Converter-<versi>-win-Setup.exe`: installer Windows.
+- `Converter-<versi>-win-Portable.zip`: paket portable.
+- `Converter-<versi>-SHA256SUMS.txt`: checksum SHA-256 untuk memeriksa apakah file berubah atau rusak saat diunduh.
 
-Di Windows PowerShell, jalankan dari root repository:
+Checksum membantu mendeteksi kerusakan atau perubahan file, tetapi tanpa tanda tangan digital tidak membuktikan siapa yang menerbitkan file. Untuk penggunaan pribadi dari repository yang dikendalikan sendiri, rilis dibuat tanpa update-signing key. Updater tetap memeriksa checksum; verifikasi tanda tangan hanya aktif bila public key di `Directory.Build.props` diisi.
 
-```powershell
-pwsh ./build/new-update-key.ps1 -PrivateKeyPath "$env:USERPROFILE\ConverterKeys\converter-update.pem"
-```
+## Menerbitkan rilis
 
-Masukkan passphrase yang kuat dua kali. Script membuat private key terenkripsi di luar repository dan menampilkan public key Base64.
-
-Salin hanya nilai public key ke elemen `FileeUpdatePublicKey` di `Directory.Build.props`, lalu commit perubahan tersebut. Jangan pernah commit file PEM private key.
-
-## 2. Simpan private key di GitHub Actions Secrets
-
-Buka repository GitHub → **Settings → Secrets and variables → Actions → New repository secret**. Tambahkan:
-
-- `FILEE_UPDATE_PRIVATE_KEY`: seluruh isi file PEM private key (termasuk baris BEGIN/END).
-- `FILEE_UPDATE_KEY_PASSPHRASE`: passphrase yang dipakai saat membuat private key.
-
-Simpan backup private key dan passphrase secara terpisah di tempat aman. Jangan menaruhnya di source code, issue, pull request, atau file workflow.
-
-Workflow Release memeriksa keberadaan public key dan kedua secret ini. Kalau salah satunya tidak tersedia atau key pair tidak cocok, penerbitan rilis gagal sebelum GitHub Release dibuat. Saat lolos, workflow membuat `SHA256SUMS.txt.sig` dan mengunggahnya bersama tiga aset Windows.
-
-## 3. Code-signing Windows
-
-Code-signing Authenticode adalah hal berbeda dari tanda tangan checksum update. Workflow saat ini menerbitkan installer tanpa sertifikat code-signing Converter; Windows dapat menampilkan peringatan SmartScreen. Jangan memakai sertifikat milik proyek asal atau sertifikat palsu. Integrasikan sertifikat resmi milik Converter setelah tersedia.
-
-Script `build/sign-windows.ps1` membutuhkan sertifikat tepercaya yang sudah terpasang di CurrentUser certificate store dan proses signing timestamp. File installer yang belum ditandatangani harus tetap diberi catatan yang jelas.
-
-## 4. Terbitkan rilis
-
-Setelah public key di `Directory.Build.props` dan kedua GitHub Actions Secrets sudah disiapkan serta masuk ke `main`, buat tag yang sesuai dengan versi di `Directory.Build.props` dan bagian `CHANGELOG.md`.
-
-Untuk versi saat ini:
+1. Pastikan perubahan sudah masuk ke `main` dan pemeriksaan CI berhasil.
+2. Pastikan nilai `<Version>` di `Directory.Build.props` sama dengan versi pada bagian teratas `CHANGELOG.md`.
+3. Dari folder repository, buat dan dorong tag yang sesuai. Untuk versi pertama:
 
 ```powershell
 git fetch origin
@@ -47,8 +25,12 @@ git tag -a v1.0.0 -m "Converter 1.0.0"
 git push origin v1.0.0
 ```
 
-Workflow akan menjalankan restore, build, seluruh tes, pemeriksaan installer, membuat installer dan ZIP portable Windows x64, menandatangani checksum, lalu menerbitkan GitHub Release.
+GitHub Actions akan menjalankan pemeriksaan versi, restore, build, seluruh tes, pemeriksaan installer, membuat installer dan ZIP portable Windows x64, lalu menerbitkan GitHub Release dengan catatan perubahan dari `CHANGELOG.md`.
 
-## 5. Rotasi kunci
+Untuk rilis berikutnya, naikkan versi di `Directory.Build.props` dan `CHANGELOG.md`, lalu gunakan tag baru, misalnya `v1.0.1`. Jangan memakai ulang tag versi yang sudah diterbitkan.
 
-Jangan mengganti public key secara sepihak pada rilis biasa. Build lama mempercayai public key yang dibawanya. Jika private key hilang atau diduga bocor, siapkan prosedur rotasi dan rilis transisi yang mempertahankan kemampuan pengguna versi lama memperbarui aplikasi secara aman.
+## Penandatanganan Windows
+
+Tanda tangan update (ECDSA) dan sertifikat code-signing Windows (Authenticode) adalah dua hal berbeda. Rilis pribadi ini tidak memakai update-signing key. Installer juga belum memakai sertifikat Authenticode milik Converter, sehingga Windows mungkin menampilkan peringatan SmartScreen. Jangan menggunakan sertifikat milik proyek asal atau sertifikat palsu.
+
+Bila nanti aplikasi didistribusikan ke pengguna lain, aktifkan kembali verifikasi tanda tangan update dan pertimbangkan sertifikat code-signing resmi.
