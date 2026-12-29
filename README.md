@@ -9,7 +9,7 @@ Converter adalah aplikasi desktop sumber terbuka untuk mengonversi berbagai jeni
 - Mengonversi gambar, PDF, dokumen, spreadsheet, presentasi, audio, video, arsip, e-book, font, CAD, model 3D, data, dan format geospasial.
 - Pemrosesan file dilakukan di komputer; file lokal tidak perlu diunggah ke layanan cloud.
 - Mendukung konversi banyak file dan preset.
-- Mendukung Windows 10/11, Linux x64/ARM64, serta macOS 13+ (pratinjau).
+- Ditujukan khusus untuk Windows 10/11 64-bit (x64).
 - Antarmuka baru menggunakan Bahasa Indonesia sebagai bahasa awal.
 
 Daftar format dan panduan penggunaan lebih lengkap tersedia di [panduan Bahasa Indonesia](docs/readme/README.id.md).
