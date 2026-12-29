@@ -70,11 +70,8 @@ public sealed partial class UpdateService : ObservableObject
     private bool _mirrorFirst;
 
     /// <summary>
-    /// Filee's copy of every Windows release file since 2.4.1 (Cloudflare R2), at &lt;version&gt;/&lt;file name&gt; with
-    /// GitHub's file names (build/sign-release.ps1 puts them there). GitHub's download links redirect to another
-    /// server, which some networks can't reach in time (#1593). Whatever comes from here is checked exactly like
-    /// GitHub's file: the signed SHA256SUMS, the installer's SHA-256 and its publisher. Linux and macOS files aren't
-    /// copied there.
+    /// This fork does not configure a private download mirror. Keep this empty unless a Converter-owned mirror
+    /// and its release-signing process are configured.
     /// </summary>
     internal const string MirrorRoot = "";
 
@@ -787,11 +784,11 @@ public sealed partial class UpdateService : ObservableObject
             throw new UpdateVerificationException($"The release has no {name}");
         }
         if (!UpdateSignature.Verify(sums, Encoding.ASCII.GetString(signature), publicKey))
-            throw new UpdateVerificationException($"{name} is not a valid signature of {checksums.Name} by Filee's update key");
+            throw new UpdateVerificationException($"{name} is not a valid signature of {checksums.Name} by Converter's update key");
         var version = VersionInName().Match(installer.Name);
         if (!version.Success || !IsNewer(version.Groups[1].Value, CurrentVersion))
             throw new UpdateVerificationException($"{installer.Name} is not a newer version than {CurrentVersion}");
-        _log.LogInformation("{Name} is signed with Filee's update key", checksums.Name);
+        _log.LogInformation("{Name} is signed with Converter's update key", checksums.Name);
     }
 
     /// <summary>"Filee-2.4.0-win-Setup.exe" → 2.4.0.</summary>
@@ -860,8 +857,7 @@ public sealed partial class UpdateService : ObservableObject
     }
 
     /// <summary>
-    /// The mirror's address of a Windows release file (<see cref="MirrorRoot"/>&lt;version&gt;/&lt;name&gt;, the version
-    /// from the name), or null for another platform's file or a name without a version.
+    /// Returns null while no Converter-owned download mirror is configured.
     /// </summary>
     internal string? MirrorUrl(string name)
     {
@@ -873,10 +869,7 @@ public sealed partial class UpdateService : ObservableObject
     }
 
     /// <summary>
-    /// Runs <paramref name="fetch"/> for the release's file and, when that fails on the way (an HTTP error, a timeout, a
-    /// cut connection), for the mirror's copy of it; after a failure on GitHub, the update's later files try the mirror
-    /// first. Only the transport changes: the caller checks what comes back the same way whichever answered. When both
-    /// fail, GitHub's error is thrown.
+    /// Downloads a file from the GitHub release. No upstream mirror fallback is used by this fork.
     /// </summary>
     private async Task<T> FetchAsync<T>(ReleaseFile file, Func<ReleaseFile, Task<T>> fetch, CancellationToken cancellationToken)
     {
