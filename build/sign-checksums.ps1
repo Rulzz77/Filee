@@ -59,8 +59,8 @@ try {
 
     foreach ($file in $sums) {
         $data = [IO.File]::ReadAllBytes($file.FullName)
-        $signature = $key.SignData($data, [Security.Cryptography.HashAlgorithmName]::SHA256)
-        if (-not $verifier.VerifyData($data, $signature, [Security.Cryptography.HashAlgorithmName]::SHA256)) {
+        $signature = $key.SignData($data, [Security.Cryptography.HashAlgorithmName]::SHA256, [Security.Cryptography.DSASignatureFormat]::IeeeP1363FixedFieldConcatenation)
+        if (-not $verifier.VerifyData($data, $signature, [Security.Cryptography.HashAlgorithmName]::SHA256, [Security.Cryptography.DSASignatureFormat]::IeeeP1363FixedFieldConcatenation)) {
             throw "The signature of $($file.Name) does not verify."
         }
         $path = "$($file.FullName).sig"
