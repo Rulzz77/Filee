@@ -248,7 +248,6 @@ public sealed class TriggerService : IDisposable
         if (Trace && OperatingSystem.IsWindows()
             && DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - (long)e.RawEvent.Time is > LateMove and var late)
             _log.LogInformation("Trace: a mouse move reached Filee {Late} ms late", late);
-        (_estX, _estY) = (e.Data.X, e.Data.Y);
         LastCursor = (e.Data.X, e.Data.Y);
         if (Trace && HeldButton(e.RawEvent.Mask) != TriggerMouseButton.None)
         {
