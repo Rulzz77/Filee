@@ -212,7 +212,7 @@ public class AskCompressionTests
         vm.VideoQuality = vm.VideoQualities.Single(q => q.Value == MediaQuality.Balanced);
         await Task.Delay(20, Ct);
         Dispatcher.UIThread.RunJobs();
-        Assert.Equal("Filee can't estimate the size of these files.", vm.EstimateText);
+        Assert.Equal("Converter can't estimate the size of these files.", vm.EstimateText);
     }
 
     /// <summary>

@@ -130,7 +130,7 @@ public class AskDvdTests
         await Task.Yield();
 
         Assert.False(vm.IsReading);
-        Assert.Equal("Filee couldn't read this title's tracks", vm.Status);
+        Assert.Equal("Converter couldn't read this title's tracks", vm.Status);
         Assert.Null(vm.Result());
     }
 

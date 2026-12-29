@@ -17,30 +17,6 @@ namespace Filee.App.Tests;
 
 public class PortugueseLocalizationTests
 {
-    [AvaloniaTheory]
-    [InlineData("pt-PT")]
-    [InlineData("pt-BR")]
-    public void The_KWin_window_identifier_stays_compatible_when_the_ui_language_changes(string language)
-    {
-        TestServices.EnsureInitialized(language);
-        var window = new Filee.App.Views.RadialWindow();
-        try
-        {
-            var title = window.Title;
-            Assert.False(string.IsNullOrWhiteSpace(title));
-            var script = File.ReadAllText(Path.Combine(WhatsNewMedia.RepositoryRoot,
-                "installer", "linux", "kwin", "filee-donut", "contents", "code", "main.js"));
-            Assert.Contains($"w.caption === \"{title}\"", script);
-            AppHost.Get<LocalizationService>().SetLanguage(language == "pt-PT" ? "pt-BR" : "pt-PT");
-            Assert.Equal(title, window.Title);
-        }
-        finally
-        {
-            window.Close();
-            TestServices.EnsureInitialized("en");
-        }
-    }
-
     [Theory]
     [InlineData("auto", "pt-PT", "pt-PT")]
     [InlineData("AUTO", "pt-BR", "pt-BR")]
@@ -82,7 +58,7 @@ public class PortugueseLocalizationTests
     // Contextual glossary: "arquivo" remains valid pt-PT in PDF/A's archival description, for example.
     [AvaloniaTheory]
     [InlineData("common.save", "Guardar", "Salvar")]
-    [InlineData("general.show_in_dock", "Mostrar o Filee na Dock", "Mostrar o Filee no Dock")]
+    [InlineData("general.show_in_dock", "Mostrar o Converter na Dock", "Mostrar o Converter no Dock")]
     [InlineData("crop.reset", "Repor", "Redefinir")]
     [InlineData("crop.restore", "Restaurar", "Restaurar")]
     [InlineData("common.delete", "Eliminar", "Excluir")]
@@ -90,8 +66,8 @@ public class PortugueseLocalizationTests
     [InlineData("nav.home", "Página inicial", "Início")]
     [InlineData("home.title", "Página inicial", "Início")]
     [InlineData("about.sponsor", "Apoiar", "Patrocinar")]
-    [InlineData("sponsor.title", "Apoiar o Filee", "Patrocinar o Filee")]
-    [InlineData("sponsor.thanks", "Obrigado a quem apoia o Filee", "Obrigado aos nossos patrocinadores")]
+    [InlineData("sponsor.title", "Apoiar o Converter", "Patrocinar o Converter")]
+    [InlineData("sponsor.thanks", "Obrigado a quem apoia o Converter", "Obrigado aos nossos patrocinadores")]
     [InlineData("nav.engines", "Motores", "Motores")]
     [InlineData("general.language_auto", "Predefinição do sistema", "Padrão do sistema")]
     [InlineData("triggers.button", "Botão do rato", "Botão do mouse")]

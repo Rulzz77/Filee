@@ -9,6 +9,7 @@ using System.ComponentModel;
 using Avalonia;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using Filee.App.Controls;
 using Filee.Core.Formats;
 using Filee.Core.Platform;
 using Filee.Engines.Media;
@@ -40,7 +41,7 @@ internal static class HistoryThumbnails
 
     private sealed record Entry(DateTime Written, long Length, Bitmap? Bitmap);
 
-    private static readonly Dictionary<string, Entry> Cache = new(FileSystemPaths.Comparer);
+    private static readonly LruCache<string, Entry> Cache = new(CacheSize, FileSystemPaths.Comparer);
     private static readonly Lock CacheLock = new();
 
     /// <summary>Whether <paramref name="path"/> is a picture or video a thumbnail can be made of (by its extension only).</summary>
@@ -96,11 +97,7 @@ internal static class HistoryThumbnails
             : (length <= MaxFileBytes ? Decode(path, MaxDecodedPixels) : null);
 
         lock (CacheLock)
-        {
-            if (Cache.Count >= CacheSize)
-                Cache.Clear();
-            Cache[path] = new Entry(written, length, bitmap);
-        }
+            Cache.Add(path, new Entry(written, length, bitmap));
         return bitmap;
     }
 

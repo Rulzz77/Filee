@@ -7,19 +7,20 @@ namespace Filee.App.Controls;
 
 /// <summary>
 /// At most <see cref="Capacity"/> entries; adding one more drops the entry looked up or added longest ago. Not thread
-/// safe: the slice label layout uses it on the UI thread only.
+/// safe: callers that share it across threads must synchronize access.
 /// </summary>
 internal sealed class LruCache<TKey, TValue> where TKey : notnull
 {
-    private readonly Dictionary<TKey, LinkedListNode<(TKey Key, TValue Value)>> _nodes = new();
+    private readonly Dictionary<TKey, LinkedListNode<(TKey Key, TValue Value)>> _nodes;
 
     // Most recently used first.
     private readonly LinkedList<(TKey Key, TValue Value)> _order = new();
 
-    internal LruCache(int capacity)
+    internal LruCache(int capacity, IEqualityComparer<TKey>? comparer = null)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(capacity, 1);
         Capacity = capacity;
+        _nodes = new Dictionary<TKey, LinkedListNode<(TKey Key, TValue Value)>>(comparer);
     }
 
     internal int Capacity { get; }

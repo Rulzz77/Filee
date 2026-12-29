@@ -1,6 +1,3 @@
-// "Sponsor" opens a window with every way to support Filee, the one that suits the language first: Fairy (Korean cards
-// and easy-pay) in Korean, GitHub Sponsors otherwise.
-
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Filee.App.Services;
@@ -11,34 +8,39 @@ namespace Filee.App.Tests;
 
 public class SponsorTests
 {
-    [AvaloniaTheory]
-    [InlineData("ko", SponsorLinks.FairyUrl)]
-    [InlineData("en", SponsorLinks.GitHubSponsorsUrl)]
-    [InlineData("zh-CN", SponsorLinks.GitHubSponsorsUrl)]
-    public void The_way_that_suits_the_language_comes_first(string language, string url)
+    [Theory]
+    [InlineData("ko")]
+    [InlineData("en")]
+    [InlineData("zh-CN")]
+    public void The_only_support_link_leads_to_the_Converter_repository(string language)
     {
-        var ways = SponsorLinks.For(language);
+        var way = Assert.Single(SponsorLinks.For(language));
+        Assert.Equal(SponsorLinks.RepositoryUrl, way.Url);
+        Assert.Equal("GitHub", way.Name);
+    }
 
-        Assert.Equal(url, ways[0].Url);
-        Assert.Equal(5, ways.Select(w => w.Url).Distinct().Count());
+    [Fact]
+    public void No_donation_link_points_to_the_original_developers_accounts()
+    {
+        var urls = SponsorLinks.For("id").Select(w => w.Url).ToList();
+
+        Assert.DoesNotContain(urls, url => url.Contains("KnifeLemon", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(urls, url => url.Contains("patreon.com", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(urls, url => url.Contains("ko-fi.com", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(urls, url => url.Contains("paypal.me", StringComparison.OrdinalIgnoreCase));
     }
 
     [AvaloniaTheory]
+    [InlineData("id")]
     [InlineData("en")]
-    [InlineData("ko")]
-    [InlineData("zh-CN")]
-    public void Every_way_has_its_logo_and_note(string language)
+    public void The_support_window_has_one_repository_link_with_a_translated_note(string language)
     {
         TestServices.EnsureInitialized(language);
         var window = SponsorWindow.Create(AppHost.Get<ILocalizer>());
 
-        var ways = Assert.IsAssignableFrom<IEnumerable<SponsorWay>>(window.Ways.ItemsSource).ToList();
-        Assert.Equal(5, ways.Count);
-        Assert.All(ways, w =>
-        {
-            Assert.IsAssignableFrom<Geometry>(w.Icon);
-            Assert.False(string.IsNullOrWhiteSpace(w.Note));
-            Assert.DoesNotContain("sponsor.note.", w.Note);
-        });
+        var way = Assert.IsAssignableFrom<IEnumerable<SponsorWay>>(window.Ways.ItemsSource).Single();
+        Assert.IsAssignableFrom<Geometry>(way.Icon);
+        Assert.False(string.IsNullOrWhiteSpace(way.Note));
+        Assert.DoesNotContain("sponsor.note.", way.Note);
     }
 }

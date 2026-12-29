@@ -112,14 +112,17 @@ public class SetupStartTests
     }
 
     [Fact]
-    public void Every_language_says_the_download_is_incomplete()
+    public void Every_language_points_to_GitHub_for_an_incomplete_download()
     {
         var english = new SetupTexts("en")["installer.error.incomplete"];
-        Assert.Contains("filee.sh", english);
+        Assert.Contains("GitHub", english, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("filee.sh", english, StringComparison.OrdinalIgnoreCase);
         Assert.All(SetupTexts.Languages, l =>
         {
             Assert.True(SetupTexts.Load(l.Code).TryGetValue("installer.error.incomplete", out var text), l.Code);
-            Assert.Contains("filee.sh", text);
+            Assert.False(string.IsNullOrWhiteSpace(text), l.Code);
+            Assert.Contains("GitHub", text, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("filee.sh", text, StringComparison.OrdinalIgnoreCase);
         });
     }
 

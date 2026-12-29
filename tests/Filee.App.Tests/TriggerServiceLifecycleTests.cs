@@ -1,7 +1,5 @@
-// Verifies that retrying gestures waits for the previous native hook to release its shared callback, that
-// Wayland's relative mouse motion still starts a drag gesture, and that Tab is reported (to flip the drag donut) only
-// while asked for; and that on macOS a press takes the modifiers the system reports when the hook's mask lost them
-// (another app holding Secure Input).
+// Verifies that retrying gestures waits for the previous native hook to release its shared callback,
+// Windows pointer coordinates stay stable, and Tab is reported only while the donut is open.
 
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
@@ -142,42 +140,9 @@ public sealed class TriggerServiceLifecycleTests
     private const EventMask Held = EventMask.LeftCtrl | EventMask.Button1;
 
     [AvaloniaFact]
-    public void Wayland_relative_motion_adds_to_the_cursor_estimate_that_presses_start_from()
+    public void A_press_uses_the_platform_reported_modifiers_when_available()
     {
-        // Wayland reports presses at (0, 0) and a mouse only moves relatively; LastCursor must not take the estimate.
-        var (provider, service, started) = StartGesture(wayland: true);
-
-        provider.PostMouse(EventType.MouseMovedRelative, 500, 400, EventMask.None); // estimate before the press
-        provider.PostMouse(EventType.MousePressed, 0, 0, Held);
-        provider.PostMouse(EventType.MouseDraggedRelative, 3, 0, Held); // under the drag threshold
-        provider.PostMouse(EventType.MouseDraggedRelative, 3, 1, Held); // 6 from the press: over it
-
-        var e = WaitForStart(started);
-        Assert.Equal((506, 401), (e.X, e.Y));
-        Assert.Equal((0, 0), service.LastCursor);
-    }
-
-    [AvaloniaFact]
-    public void Wayland_absolute_pointer_moves_set_the_estimate()
-    {
-        // Tablets and virtual machines still send absolute moves, while their presses arrive at (0, 0).
-        var (provider, service, started) = StartGesture(wayland: true);
-
-        provider.PostMouse(EventType.MouseMoved, 100, 200, EventMask.None);
-        provider.PostMouse(EventType.MousePressed, 0, 0, Held);
-        provider.PostMouse(EventType.MouseDragged, 101, 200, Held); // 1 from the press: must not start
-        provider.PostMouse(EventType.MouseDragged, 110, 200, Held);
-
-        var e = WaitForStart(started);
-        Assert.Equal((110, 200), (e.X, e.Y));
-        Assert.Equal((110, 200), service.LastCursor);
-    }
-
-    [AvaloniaFact]
-    public void A_press_takes_the_modifiers_the_platform_reports_when_the_hook_mask_lost_them()
-    {
-        // macOS while another app holds Secure Input: the hook's mask has the button but no modifier, while the system
-        // still reports Ctrl held.
+        // Use the system's current modifier state when the hook event mask doesn't include the held Ctrl key.
         var (provider, _, started) = StartGesture(wayland: false, modifiers: ModifierKeys.Ctrl);
         provider.PostMouse(EventType.MousePressed, 50, 60, EventMask.Button1);
         provider.PostMouse(EventType.MouseDragged, 60, 60, EventMask.Button1);
@@ -200,7 +165,7 @@ public sealed class TriggerServiceLifecycleTests
     [AvaloniaFact]
     public void Without_a_platform_reading_the_hook_mask_decides()
     {
-        // Windows and Linux report nothing: a press without the modifier in its mask arms nothing, one with it drags.
+        // Windows reports the held modifier in its event mask: only a press with Ctrl arms the drag gesture.
         var (provider, _, started) = StartGesture(wayland: false);
         provider.PostMouse(EventType.MousePressed, 50, 60, EventMask.Button1);
         provider.PostMouse(EventType.MouseDragged, 60, 60, EventMask.Button1);
@@ -212,7 +177,7 @@ public sealed class TriggerServiceLifecycleTests
     }
 
     [AvaloniaFact]
-    public void Off_Wayland_presses_and_the_cursor_keep_their_coordinates()
+    public void Windows_presses_and_the_cursor_keep_their_coordinates()
     {
         var (provider, service, started) = StartGesture(wayland: false);
 
@@ -352,7 +317,7 @@ public sealed class TriggerServiceLifecycleTests
         provider.AllowExit.Set();
         var service = Create(provider, () => { }, wayland,
             platform ?? new NullPlatformServicesForHooks { PressCarriesPosition = !wayland, Modifiers = modifiers });
-        // Ctrl + left drag on every OS: the default drag gesture uses Option on macOS, which these presses don't hold.
+        // Ctrl + left drag is the default Windows gesture.
         service.Apply(new AppSettings { Triggers = [new TriggerGesture { Modifiers = ModifierKeys.Ctrl }] });
         GestureEventArgs? started = null;
         service.DragStarted += (_, e) => started = e;

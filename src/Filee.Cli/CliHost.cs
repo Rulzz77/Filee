@@ -57,22 +57,24 @@ internal sealed class CliHost : IAsyncDisposable
         var converters = EngineRegistry.CreateAll(new EngineEnvironment(store.Directory));
         var catalog = new ConverterCatalog(converters) { Priority = store.Settings.EnginePriority };
         var platform = PlatformServices();
-        var imageGate = new ImageMemoryGate(platform is null ? null : platform.ReadPhysicalMemory)
+        var imageGate = new ImageMemoryGate(platform.ReadPhysicalMemory)
         {
             ManualLimit = AppSettings.NormalizeImageParallelism(store.Settings.ImageParallelism),
         };
         var queue = new JobQueue(catalog, EngineRegistry.FindPdfMerger(converters), combiner: EngineRegistry.FindFileCombiner(converters),
             tiffMerger: EngineRegistry.FindTiffMerger(converters), mediaJoiner: EngineRegistry.FindMediaJoiner(converters),
-            moveToTrash: platform is null ? null : platform.MoveToTrash, imageMemoryGate: imageGate);
+            moveToTrash: platform.MoveToTrash, imageMemoryGate: imageGate);
         return new CliHost(store, catalog, queue, engines);
     }
 
-    /// <summary>Platform services for Trash and physical memory readings, as in the app; null elsewhere.</summary>
-    private static IPlatformServices? PlatformServices() =>
-        OperatingSystem.IsWindows() ? new Filee.Platform.Windows.WindowsPlatformServices()
-        : OperatingSystem.IsMacOS() ? new Filee.Platform.MacOS.MacOSPlatformServices()
-        : OperatingSystem.IsLinux() ? new Filee.Platform.Linux.LinuxPlatformServices()
-        : null;
+    /// <summary>Windows services for the Recycle Bin and physical-memory readings.</summary>
+    private static IPlatformServices PlatformServices()
+    {
+        if (!OperatingSystem.IsWindows())
+            throw new PlatformNotSupportedException("The Converter CLI supports Windows only.");
+
+        return new Filee.Platform.Windows.WindowsPlatformServices();
+    }
 
     public ValueTask DisposeAsync() => Queue.DisposeAsync();
 }

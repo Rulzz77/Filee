@@ -1,10 +1,9 @@
 # Changelog
 
-What changed in each version of Filee, for the people using it. The release workflow puts the section of the
+What changed in each version of Converter, for the people using it. The release workflow puts the section of the
 version it publishes under "What's Changed" in the GitHub release notes, above the list of pull requests.
 
-Add a `## <version>` section before tagging a release. Write what someone using Filee notices: what's new, where to
-find it, what it does and doesn't do.
+Tambahkan bagian `## <version>` sebelum membuat tag rilis. Tuliskan perubahan yang terlihat oleh pengguna: fitur baru, lokasi, serta batasannya.
 
 Start the section with an `<!-- update -->` block (hidden on GitHub). The app's update notice shows its level and its
 one-line summaries in the user's language (any language Filee ships: `ko`, `en`, `zh`, `pl`, `pt-BR`, …; a line per
@@ -13,6 +12,22 @@ change, a language may repeat; a language without lines shows the English ones):
 - `required`: wrong or lost results, security, Filee not starting. The card shows every time Filee starts.
 - `recommended`: bug fixes. The card shows once per version.
 - `optional`: new features only. No card, the sidebar button only.
+
+## 1.0.0
+
+<!-- update
+level: recommended
+id: Converter hadir dengan nama baru dan antarmuka Bahasa Indonesia sebagai bahasa awal.
+id: Pembaruan dan laporan diarahkan ke repository Converter milik Rulzz77.
+id: Cache gambar riwayat memakai penghapusan LRU agar gambar yang sering dibuka tidak perlu dibuat ulang terlalu cepat.
+-->
+
+- Mengganti identitas aplikasi yang terlihat pengguna menjadi Converter.
+- Menetapkan Bahasa Indonesia sebagai bahasa awal untuk instalasi baru.
+- Mengarahkan informasi repository, laporan masalah, dan pemeriksaan rilis ke GitHub Rulzz77.
+- Menghapus tautan dukungan/donasi milik pengembang proyek asal dari aplikasi.
+- Mempertahankan atribusi, lisensi MIT, dan pemberitahuan komponen pihak ketiga dari proyek sumber.
+- Mengoptimalkan cache thumbnail riwayat menggunakan LRU dengan batas kapasitas yang tetap.
 
 ## Unreleased
 

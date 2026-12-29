@@ -31,7 +31,7 @@ public class InstallerTests
         // Apps & Features: Inno Setup's key, with everything Windows shows.
         var registry = bench.Registry;
         string? Value(string name) => registry.Get(Hive.LocalMachine, Key, name)?.Text;
-        Assert.Equal("Filee", Value("DisplayName"));
+        Assert.Equal("Converter", Value("DisplayName"));
         Assert.Equal("2.0.0", Value("DisplayVersion"));
         Assert.Equal("Filee contributors", Value("Publisher"));
         Assert.Equal(Path.Combine(folder, "Filee.exe"), Value("DisplayIcon"));

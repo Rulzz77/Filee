@@ -1,59 +1,56 @@
-name: Format request
-description: A file type Filee can't open yet
+name: Permintaan format
+description: Jenis file yang belum dapat dibuka Converter
 title: "[Format]: "
 labels: ["formats"]
 body:
   - type: markdown
     attributes:
       value: |
-        > [!IMPORTANT]
-        > **Filee can't convert files that are encrypted or copy-protected (DRM), whatever their format.** Converting them means breaking that protection, so these requests are closed.
-        >
-        > Some examples, not a complete list:
-        > - music downloaded in a streaming app (NetEase Cloud Music `.ncm`, QQ Music `.qmc` / `.mflac` / `.mgg`, Kugou `.kgm`, Apple Music, Spotify)
-        > - e-books bought with DRM (Kindle `.azw` / `.kfx`, Adobe DRM EPUB or PDF)
-        > - videos saved by streaming apps or sites that don't allow downloading
-        > - files locked with a password you don't have
-        >
-        > If the app that made the file can export or save it in a common format, that is the way to go.
+        **Converter tidak dapat mengonversi file yang dienkripsi atau dilindungi DRM**, apa pun formatnya. Permintaan untuk membobol perlindungan tersebut tidak dapat diterima.
+
+        Contoh:
+        - Musik yang diunduh melalui layanan streaming dan hanya dapat diputar di aplikasinya.
+        - E-book atau PDF yang dilindungi DRM.
+        - Video dari situs atau aplikasi yang tidak mengizinkan pengunduhan.
+        - File yang dikunci dengan kata sandi yang tidak Anda miliki.
+
+        Jika aplikasi pembuat file menyediakan ekspor ke format umum, gunakan fitur ekspor tersebut.
   - type: markdown
     attributes:
       value: |
-        > [!NOTE]
-        > You can write in any language. If you can, please add English too. A machine translation (DeepL, Google Translate) is fine, so more people can follow along. We'll reply in your language.
+        Anda boleh menulis dalam Bahasa Indonesia atau bahasa lain. Sertakan tautan dokumentasi format bila tersedia.
   - type: input
     id: extension
     attributes:
-      label: File extension
+      label: Ekstensi file
       placeholder: ".xyz"
     validations:
       required: true
   - type: input
     id: source
     attributes:
-      label: What makes these files?
-      description: The program, device or website.
+      label: Aplikasi, perangkat, atau situs pembuat file
     validations:
       required: true
   - type: input
     id: audience
     attributes:
-      label: Who works with these files?
-      description: Your work or hobby (for example architects, game modders, video editors). It decides which field the format goes in, which people who don't need it can turn off in Settings → Fields.
+      label: Siapa yang menggunakan format ini?
+      description: Contoh: arsitek, modder gim, atau editor video.
   - type: input
     id: target
     attributes:
-      label: What should Filee convert them to?
+      label: Format tujuan yang diperlukan
       placeholder: "PDF, MP3, PNG…"
   - type: textarea
     id: details
     attributes:
-      label: Anything else?
-      description: A sample file if you can share one, a link to the format's documentation, or an open-source tool that reads it.
+      label: Informasi tambahan
+      description: Contoh file yang aman dibagikan, dokumentasi format, atau perangkat lunak sumber terbuka yang dapat membacanya.
   - type: checkboxes
     id: not-protected
     attributes:
-      label: Protection
+      label: Status perlindungan
       options:
-        - label: These files aren't encrypted or copy-protected (DRM), and I can open them without a password.
+        - label: File ini tidak dienkripsi atau dilindungi DRM dan dapat dibuka tanpa kata sandi.
           required: true
