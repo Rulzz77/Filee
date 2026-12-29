@@ -1,9 +1,6 @@
-// Signatures over a release's SHA256SUMS files. The checksum file only shows that a download arrived intact: it sits on
-// the same release as the installer, so whoever could replace one could replace the other. Each checksum file is
-// therefore signed with Converter's update key (ECDSA P-256 over SHA-256) during release publishing
-// (build/sign-checksums.ps1, run by the Release workflow), and the signature is attached to the release next to it
-// as <name>.sig. Official builds carry the public half (FileeUpdatePublicKey in Directory.Build.props), so the updater
-// can distinguish a Converter checksum from an untrusted replacement.
+// Optional verification for signed Converter releases. Private releases may omit this signature and leave
+// FileeUpdatePublicKey empty; UpdateService still verifies the downloaded installer against SHA256SUMS.
+// When a public key is configured, the release's SHA256SUMS must also carry a valid ECDSA P-256 signature.
 
 using System.Security.Cryptography;
 
