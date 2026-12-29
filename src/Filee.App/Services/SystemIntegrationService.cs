@@ -46,8 +46,7 @@ public sealed class SystemIntegrationService(IPlatformServices platform, ILocali
         if (actual == settings.StartWithSystem)
             return false;
         settings.StartWithSystem = actual;
-        // Leave the OS entry alone on the next Apply: when macOS has Filee turned off under Allow in the Background,
-        // deleting the plist would stop turning it back on in System Settings from working.
+        // Keep the synchronized startup state so the next Apply does not rewrite the entry unnecessarily.
         _startup = (actual, executable);
         log.LogInformation("Start with the system synced from OS: {Enabled}", actual);
         return true;

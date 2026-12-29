@@ -80,7 +80,7 @@ elseif (-not $PublishDir) {
     # be filee.exe next to Filee.exe, so the "filee" command is cli\filee.cmd, which Setup can put on PATH.
     Invoke-Checked 'dotnet publish (cli)' {
         dotnet publish (Join-Path $root 'src\Filee.Cli\Filee.Cli.csproj') -c Release -r $Runtime --self-contained `
-            "-p:Version=$Version" -p:PublishReadyToRun=true -p:FileeRelease=true @native -o $PublishDir
+            "-p:Version=$Version" -p:PublishReadyToRun=true -p:FileeRelease=true -o $PublishDir
     }
     # Native debug symbols from NuGet packages (libSkiaSharp.pdb, libHarfBuzzSharp.pdb: ~105 MB) are useless to users.
     # Filee.App's publish removes them, but publishing the command line into the same folder brings them back.
@@ -91,8 +91,8 @@ elseif (-not $PublishDir) {
     $architecture = $Runtime.Substring(4)
     & (Join-Path $PSScriptRoot 'build-explorer-menu.ps1') -Destination $PublishDir -Version $Version -Architecture $architecture
     # Only the small rhwp and 7-Zip are bundled; the app downloads the others when the user picks them. The Microsoft
-    # C++ runtime goes next to rhwp.exe and next to Filee.exe (unhwp.dll imports VCRUNTIME140.dll), so neither needs
-    # the Visual C++ Redistributable (#248). The ARM64 builds need none.
+    # C++ runtime goes next to rhwp.exe and Filee.exe (unhwp.dll imports VCRUNTIME140.dll), so neither needs
+    # the Visual C++ Redistributable (#248).
     $runtimeTo = @{ RuntimeTo = $PublishDir }
     & (Join-Path $PSScriptRoot 'fetch-engines.ps1') -Runtime 'win-x64' -Only rhwp, 7zip -Destination (Join-Path $PublishDir 'engines') @runtimeTo
 }
