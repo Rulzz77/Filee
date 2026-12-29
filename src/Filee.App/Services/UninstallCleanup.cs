@@ -10,6 +10,9 @@ internal static class UninstallCleanup
 {
     public static bool Run()
     {
+        if (!OperatingSystem.IsWindows())
+            return false;
+
         IPlatformServices platform = new WindowsPlatformServices();
         var succeeded = true;
         // A copy with its own data folder (FILEE_DATA_DIR) never registered anything: only its engines go.
