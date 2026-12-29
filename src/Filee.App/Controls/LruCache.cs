@@ -11,15 +11,16 @@ namespace Filee.App.Controls;
 /// </summary>
 internal sealed class LruCache<TKey, TValue> where TKey : notnull
 {
-    private readonly Dictionary<TKey, LinkedListNode<(TKey Key, TValue Value)>> _nodes = new();
+    private readonly Dictionary<TKey, LinkedListNode<(TKey Key, TValue Value)>> _nodes;
 
     // Most recently used first.
     private readonly LinkedList<(TKey Key, TValue Value)> _order = new();
 
-    internal LruCache(int capacity)
+    internal LruCache(int capacity, IEqualityComparer<TKey>? comparer = null)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(capacity, 1);
         Capacity = capacity;
+        _nodes = new Dictionary<TKey, LinkedListNode<(TKey Key, TValue Value)>>(comparer);
     }
 
     internal int Capacity { get; }
