@@ -23,8 +23,8 @@ Rilis akan tersedia di [GitHub Releases](https://github.com/Rulzz77/Filee/releas
 Persyaratan: .NET 10 SDK.
 
 ```powershell
-git clone https://github.com/Rulzz77/Filee.git
-cd Filee
+git clone https://github.com/Rulzz77/Filee.git Converter
+cd Converter
 dotnet restore
 dotnet run --project src/Filee.App
 ```
