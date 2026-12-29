@@ -21,7 +21,9 @@ public static class SetupNames
     /// <summary>Filee's startup entry is the value <see cref="AppName"/> here (HKCU; WindowsPlatformServices writes it).</summary>
     public const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
+    // The Run registry value remains Filee for upgrade/uninstall compatibility.
     public const string AppName = "Filee";
+    public const string ProductDisplayName = "Converter";
     public const string Publisher = "Filee contributors";
     public const string AppExe = "Filee.exe";
 
