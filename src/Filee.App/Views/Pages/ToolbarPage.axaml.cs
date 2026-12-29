@@ -375,7 +375,7 @@ public partial class ToolbarPage : UserControl
     }
 
     // macOS reports window positions and screens in points, the others in device pixels.
-    private static double ScalingOf(Avalonia.Platform.Screen? screen) => OperatingSystem.IsMacOS() ? 1 : screen?.Scaling ?? 1;
+    private static double ScalingOf(Avalonia.Platform.Screen? screen) => screen?.Scaling ?? 1;
 
     private static List<PreviewScreen> ScreensOf(Window window) =>
         window.Screens.All.Select(s => new PreviewScreen(s.WorkingArea, ScalingOf(s))).ToList();
@@ -401,7 +401,7 @@ public partial class ToolbarPage : UserControl
         var current = DonutMenu.SideFor(donut.OuterRadius, donut.ReserveSubRing, donut.GroupRingSize);
         var dragged = AppHost.Get<UserDataStore>().Settings.DonutPreviewPlace is { X: { } dx, Y: { } dy } ? new PixelPoint(dx, dy) : (PixelPoint?)null;
         // Not on native Wayland, where a window can't place itself: it would only be made narrower.
-        int? minWidth = moveWindow && main.WindowState == WindowState.Normal && !Filee.Platform.Linux.WaylandSupport.NativeWaylandRequested
+        int? minWidth = moveWindow && main.WindowState == WindowState.Normal
             ? (int)Math.Ceiling((main.MinWidth + frame.Width - main.ClientSize.Width) * scaling)
             : null;
         // With nothing else left, it goes over the navigation and the profile list, which neither Edit Donut Size nor
