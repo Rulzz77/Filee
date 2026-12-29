@@ -3,8 +3,7 @@
 What changed in each version of Converter, for the people using it. The release workflow puts the section of the
 version it publishes under "What's Changed" in the GitHub release notes, above the list of pull requests.
 
-Add a `## <version>` section before tagging a release. Write what someone using Filee notices: what's new, where to
-find it, what it does and doesn't do.
+Tambahkan bagian `## <version>` sebelum membuat tag rilis. Tuliskan perubahan yang terlihat oleh pengguna: fitur baru, lokasi, serta batasannya.
 
 Start the section with an `<!-- update -->` block (hidden on GitHub). The app's update notice shows its level and its
 one-line summaries in the user's language (any language Filee ships: `ko`, `en`, `zh`, `pl`, `pt-BR`, …; a line per
