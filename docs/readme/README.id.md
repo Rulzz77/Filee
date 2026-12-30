@@ -14,9 +14,9 @@ Converter merupakan pengembangan turunan dari proyek [Filee](https://github.com/
 
 ## Instalasi
 
-Rilis akan tersedia di [GitHub Releases](https://github.com/Rulzz77/Filee/releases).
+Rilis tersedia melalui [GitHub Releases](https://github.com/Rulzz77/Filee/releases).
 
-**Versi 1.0.0 sedang disiapkan dan belum dipublikasikan.** Nama berkas paket dan executable internal pada rilis transisi ini masih dapat memuat nama lama untuk menjaga kompatibilitas, tetapi nama aplikasi yang ditampilkan adalah Converter.
+**Versi 1.0.0 telah dipublikasikan.** Unduh installer Windows x64 (`Converter-1.0.0-win-Setup.exe`) atau paket portable (`Converter-1.0.0-win-Portable.zip`) melalui [halaman rilis 1.0.0](https://github.com/Rulzz77/Filee/releases/tag/v1.0.0). Nama executable internal pada rilis transisi ini masih dapat memuat nama lama untuk menjaga kompatibilitas, tetapi nama aplikasi yang ditampilkan adalah Converter.
 
 ## Menjalankan dari sumber
 

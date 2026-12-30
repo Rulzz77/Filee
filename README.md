@@ -20,7 +20,7 @@ Daftar format dan panduan penggunaan lebih lengkap tersedia di [panduan Bahasa I
 
 Paket Converter diterbitkan melalui [GitHub Releases](https://github.com/Rulzz77/Filee/releases).
 
-**Rilis 1.0.0 belum dipublikasikan.** Halaman rilis akan menyediakan installer Windows x64 dan paket portable setelah pemeriksaan rilis selesai.
+**Rilis 1.0.0 telah tersedia.** Unduh installer Windows x64 (`Converter-1.0.0-win-Setup.exe`) atau paket portable (`Converter-1.0.0-win-Portable.zip`) dari [halaman rilis 1.0.0](https://github.com/Rulzz77/Filee/releases/tag/v1.0.0).
 
 ## Menjalankan dari sumber
 
@@ -45,4 +45,4 @@ Nama produk yang ditampilkan kepada pengguna adalah **Converter**. Untuk menjaga
 
 ## Lisensi dan atribusi
 
-Proyek ini mengikuti lisensi MIT dari proyek sumber. Hak cipta, atribusi pengembang asal, dan lisensi setiap komponen pihak ketiga tetap dicantumkan di [LICENSE](LICENSE) dan [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Proyek ini mengikuti lisensi MIT dari proyek sumber. Hak cipta, atribusi pembuat asal, dan lisensi setiap komponen pihak ketiga tetap dicantumkan dalam [LICENSE](LICENSE) dan [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

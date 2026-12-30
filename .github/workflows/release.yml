@@ -1,5 +1,6 @@
 # Publish one Windows x64 installer and portable package to GitHub Releases.
-# Push a matching v<version> tag after the Windows x64 CI has passed.
+# Push a matching v<version> tag only after the exact commit has passed the Windows x64 CI.
+
 name: Release
 
 on:
@@ -8,6 +9,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: release-${{ github.ref }}
@@ -16,7 +18,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - name: Tag, version and CHANGELOG agree
@@ -34,10 +36,37 @@ jobs:
             echo "::error::CHANGELOG.md has no section for ${version%%[-+]*}"; exit 1
           fi
 
+      # The full build, UI suite, engine suite and installer check already run in CI.
+      # Require the successful Windows job for this exact SHA; never trust a run from another commit.
+      - name: Require successful Windows x64 CI for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          run_ids="$(gh api "repos/$REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$COMMIT&event=push&per_page=100" \
+            --jq '.workflow_runs[] | select(.status == "completed" and .conclusion == "success") | .id')"
+          verified_run=""
+          while IFS= read -r run_id; do
+            [ -z "$run_id" ] && continue
+            jobs="$(gh api "repos/$REPOSITORY/actions/runs/$run_id/jobs?per_page=100")"
+            if jq -e '[.jobs[] | select(.name == "windows / build (win-x64)" and .conclusion == "success")] | length > 0' <<< "$jobs" >/dev/null; then
+              verified_run="$run_id"
+              break
+            fi
+          done <<< "$run_ids"
+
+          if [ -z "$verified_run" ]; then
+            echo "::error::No successful Windows x64 CI run found for release commit $COMMIT."
+            exit 1
+          fi
+          echo "Verified Windows x64 CI run $verified_run for $COMMIT."
+
   windows-x64:
     needs: check
     runs-on: windows-latest
-    timeout-minutes: 120
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -52,32 +81,13 @@ jobs:
       - name: Fonts
         shell: pwsh
         run: ./build/fetch-fonts.ps1
+      # build-installer.ps1 builds the Explorer extension itself; restore its cached Zig toolchain only.
       - name: Restore Zig toolchain
         uses: actions/cache/restore@v6
         with:
           path: build/.cache/zig-x86_64-windows-0.16.0
           key: zig-0.16.0-x86_64-windows
-      - name: Build Windows 11 Explorer menu
-        shell: pwsh
-        run: ./build/build-explorer-menu.ps1 -Version ${{ steps.version.outputs.value }}
-      - name: Fetch engines for tests
-        shell: pwsh
-        run: ./build/fetch-engines.ps1 -Only rhwp,pandoc,7zip,exiftool,weasyprint,mayo
-      - name: Restore
-        run: dotnet restore Filee.slnx
-      - name: Build
-        run: dotnet build Filee.slnx --no-restore -c Release
-      - name: Test UI
-        run: dotnet test tests/Filee.App.Tests --no-build -c Release --filter "FullyQualifiedName!~DonutCenterReadabilityTests" --blame-crash --blame-hang-timeout 5m --logger "console;verbosity=normal" --results-directory TestResults/app
-      - name: Test UI readability
-        run: dotnet test tests/Filee.App.Tests --no-build -c Release --filter "FullyQualifiedName~DonutCenterReadabilityTests" --blame-crash --blame-hang-timeout 5m --logger "console;verbosity=normal" --results-directory TestResults/app-center
-      - name: Test solution
-        env:
-          FILEE_TEST_EXIFTOOL: ${{ github.workspace }}\engines\exiftool\exiftool.exe
-        run: dotnet test Filee.slnx --no-build -c Release --filter "FullyQualifiedName!~Filee.App.Tests" --logger "trx" --results-directory TestResults
-      - name: Check installer
-        shell: pwsh
-        run: ./build/build-installer.ps1 -CheckOnly
+      # CI has already built and tested this exact commit. This job only creates the distributable packages.
       - name: Build Windows installer and portable zip
         shell: pwsh
         run: ./build/build-installer.ps1 -Version ${{ steps.version.outputs.value }} -Portable
@@ -91,13 +101,6 @@ jobs:
             Releases/Converter-${{ steps.version.outputs.value }}-SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 30
-      - name: Upload test results
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: converter-windows-test-results
-          path: TestResults/
-          if-no-files-found: ignore
 
   publish:
     needs: windows-x64
