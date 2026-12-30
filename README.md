@@ -20,7 +20,7 @@ Daftar format dan panduan penggunaan lebih lengkap tersedia di [panduan Bahasa I
 
 Paket Converter diterbitkan melalui [GitHub Releases](https://github.com/Rulzz77/Filee/releases).
 
-**Rilis 1.0.0 telah tersedia.** Unduh installer Windows x64 (`Converter-1.0.0-win-Setup.exe`) atau paket portable (`Converter-1.0.0-win-Portable.zip`) dari [halaman rilis 1.0.0](https://github.com/Rulzz77/Filee/releases/tag/v1.0.0).
+Unduh versi terbaru dari [halaman GitHub Releases](https://github.com/Rulzz77/Filee/releases). Pilih `Converter-<versi>-win-Setup.exe` untuk memasang aplikasi atau `Converter-<versi>-win-Portable.zip` untuk menjalankan versi portable.
 
 ## Menjalankan dari sumber
 

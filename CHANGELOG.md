@@ -13,6 +13,16 @@ change, a language may repeat; a language without lines shows the English ones):
 - `recommended`: bug fixes. The card shows once per version.
 - `optional`: new features only. No card, the sidebar button only.
 
+## 1.0.1
+
+<!-- update
+level: optional
+id: Rilis pemeliharaan untuk meningkatkan keandalan proses pembaruan dan distribusi Windows. Tidak ada perubahan pada fitur konversi.
+-->
+
+- Mempercepat penerbitan rilis dengan menggunakan kembali hasil CI Windows yang sukses untuk commit yang sama.
+- Paket installer dan portable tetap melewati pemeriksaan CI Windows x64 sebelum diterbitkan.
+
 ## 1.0.0
 
 <!-- update
