@@ -1046,8 +1046,18 @@ public sealed partial class UpdateService : ObservableObject
         if (!release.TryGetProperty("assets", out var assets) || assets.ValueKind != JsonValueKind.Array)
             return (null, null);
 
-        // Converter Windows x64 releases use one checksum file named Converter-<v>-SHA256SUMS.txt.
-        // The x64 Setup is Converter-<v>-win-Setup.exe and the portable zip is Converter-<v>-win-Portable.zip.
+        // Only accept assets belonging to this exact release version. The legacy v1.0.1 Velopack files
+        // (Filee-win-Setup.exe, Filee-win-Portable.zip) had no version in their names and no SHA256SUMS file.
+        // Accept both the transition-era Filee name and the current Converter name, but never a generic old filename.
+        var tag = release.TryGetProperty("tag_name", out var tagElement) ? tagElement.GetString() : null;
+        if (!TryParse(tag, out var releaseVersion))
+            return (null, null);
+        var versionPrefixes = new[]
+        {
+            $"Converter-{releaseVersion.ToString(3)}",
+            $"Filee-{releaseVersion.ToString(3)}",
+        };
+
         var isUnix = target.StartsWith("linux-", StringComparison.OrdinalIgnoreCase)
                      || target.StartsWith("osx-", StringComparison.OrdinalIgnoreCase);
         var isWinPortable = IsWindowsPortable(target);
@@ -1076,7 +1086,8 @@ public sealed partial class UpdateService : ObservableObject
             var name = asset.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
             var url = asset.TryGetProperty("browser_download_url", out var u) ? u.GetString() ?? "" : "";
             var size = asset.TryGetProperty("size", out var s) && s.TryGetInt64(out var bytes) ? bytes : 0;
-            if (name.Length == 0 || !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            if (name.Length == 0 || !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
+                || !versionPrefixes.Any(prefix => name.StartsWith(prefix + "-", StringComparison.OrdinalIgnoreCase)))
                 continue;
 
             if (name.EndsWith(expectedInstallerSuffix, StringComparison.OrdinalIgnoreCase))
