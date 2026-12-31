@@ -21,6 +21,16 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+      - name: Tag must point to the current main commit
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin main
+          tag_sha="$(git rev-parse HEAD)"
+          main_sha="$(git rev-parse FETCH_HEAD)"
+          if [ "$tag_sha" != "$main_sha" ]; then
+            echo "::error::Tag commit $tag_sha is not the current main commit $main_sha. Merge first, then tag that exact commit."
+            exit 1
+          fi
       - name: Tag, version and CHANGELOG agree
         env:
           TAG: ${{ github.ref_name }}
@@ -91,6 +101,26 @@ jobs:
       - name: Build Windows installer and portable zip
         shell: pwsh
         run: ./build/build-installer.ps1 -Version ${{ steps.version.outputs.value }} -Portable
+      - name: Verify files required by the in-app updater
+        shell: pwsh
+        run: |
+          $version = '${{ steps.version.outputs.value }}'
+          $expected = @(
+            "Converter-$version-win-Setup.exe",
+            "Converter-$version-win-Portable.zip",
+            "Converter-$version-SHA256SUMS.txt"
+          )
+          foreach ($name in $expected) {
+            if (-not (Test-Path (Join-Path 'Releases' $name))) {
+              throw "Release asset required by the in-app updater is missing: $name"
+            }
+          }
+          $checksums = Join-Path 'Releases' "Converter-$version-SHA256SUMS.txt"
+          foreach ($package in $expected[0..1]) {
+            if (-not (Select-String -Path $checksums -SimpleMatch $package -Quiet)) {
+              throw "Checksum file does not contain $package"
+            }
+          }
       - name: Upload Windows x64 release files
         uses: actions/upload-artifact@v7
         with:
