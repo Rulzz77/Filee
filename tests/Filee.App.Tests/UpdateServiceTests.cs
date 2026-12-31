@@ -106,7 +106,7 @@ public class UpdateServiceTests
     [Fact]
     public void Release_files_accept_converter_release_asset_names()
     {
-        using var release = JsonDocument.Parse($"""
+        using var release = JsonDocument.Parse($$"""
             {"tag_name": "v1.0.2", "assets": [
               {"name": "Converter-1.0.2-SHA256SUMS.txt", "size": 189, "browser_download_url": "{{Base}}Converter-1.0.2-SHA256SUMS.txt"},
               {"name": "Converter-1.0.2-win-Portable.zip", "size": 5, "browser_download_url": "{{Base}}Converter-1.0.2-win-Portable.zip"},
@@ -123,7 +123,7 @@ public class UpdateServiceTests
     [Fact]
     public void Legacy_velopack_release_assets_do_not_qualify_for_in_app_setup_updates()
     {
-        using var release = JsonDocument.Parse($"""
+        using var release = JsonDocument.Parse($$"""
             {"tag_name": "v1.0.1", "assets": [
               {"name": "Filee-1.0.1-full.nupkg", "size": 1234, "browser_download_url": "{{Base}}Filee-1.0.1-full.nupkg"},
               {"name": "Filee-win-Setup.exe", "size": 1234, "browser_download_url": "{{Base}}Filee-win-Setup.exe"},
